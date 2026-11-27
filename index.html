@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QazScore — Precision IELTS Exam Preparation</title>
+  <meta name="description" content="High-precision IELTS preparation with examiner-calibrated feedback, structured mock diagnostics, and 1-on-1 coaching." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted Navigation -->
+  <header class="nav-wrapper">
+    <nav class="nav" aria-label="Primary Navigation">
+      <a href="#" class="nav-logo" aria-label="QazScore Home">
+        <svg class="logo-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M8.5 15.5L12 7.5L15.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.7 13H14.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>QazScore</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#modules">Modules</a></li>
+        <li><a href="#instruments">Instruments</a></li>
+        <li><a href="#coaches">Coaches</a></li>
+        <li><a href="#plans">Plans</a></li>
+        <li><a href="#book">Booking</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="#book" class="btn btn-sm btn-primary">Book Session</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="overview" class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow reveal">IELTS Academic &amp; General Training</p>
+        <h1 class="hero-title reveal">Band 8.5.<br />Engineered.</h1>
+        <p class="hero-subtitle reveal">
+          Examiner-calibrated diagnostics, precision writing critiques, and live speaking simulations—distilled into one focused preparation studio.
+        </p>
+        <div class="hero-cta reveal">
+          <a href="#book" class="btn btn-lg btn-primary">Book a Diagnostic</a>
+          <button type="button" id="openDiagnosticBtn" class="btn btn-lg btn-secondary">
+            2-Min Mini Diagnostic
+          </button>
+          <a href="#modules" class="btn btn-lg btn-link">
+            Explore curriculum <span aria-hidden="true">›</span>
+          </a>
+        </div>
+
+        <!-- Hardware-inspired Glass Band Telemetry Showcase -->
+        <div class="hero-showcase reveal" aria-label="Sample Student Progress Overview">
+          <div class="showcase-frame">
+            <div class="showcase-top">
+              <div class="showcase-badge">Diagnostic Report · Cohort 2026</div>
+              <div class="showcase-status"><span class="dot"></span> Examiner Verified</div>
+            </div>
+            <div class="showcase-grid">
+              <div class="score-hero">
+                <span class="score-label">Projected Overall</span>
+                <span class="score-value">8.5</span>
+                <span class="score-delta">+1.5 from baseline</span>
+              </div>
+              <div class="score-bars">
+                <div class="bar-row">
+                  <div class="bar-meta"><span>Listening</span><span>9.0</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width: 96%;"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta"><span>Reading</span><span>8.5</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width: 90%;"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta"><span>Writing</span><span>8.0</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width: 84%;"></div></div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta"><span>Speaking</span><span>8.5</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width: 90%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid: Four Modules -->
+    <section id="modules" class="section section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Curriculum</p>
+          <h2 class="section-title">Four skills. Zero guesswork.</h2>
+          <p class="section-subtitle">
+            Every module is broken down into measurable scoring criteria—so you always know what moves your band score up.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-content">
+              <span class="bento-tag">Writing · Task 1 &amp; 2</span>
+              <h3>Line-by-line examiner markup.</h3>
+              <p>
+                Stop guessing what &ldquo;Coherence and Cohesion&rdquo; means. Receive annotated essays graded against official public band descriptors within 24 hours.
+              </p>
+            </div>
+            <div class="bento-visual writing-preview" aria-hidden="true">
+              <div class="essay-pill">Task Response <strong>8.5</strong></div>
+              <div class="essay-pill">Lexical Resource <strong>8.0</strong></div>
+              <div class="essay-pill">Grammar Range <strong>8.0</strong></div>
+            </div>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-content">
+              <span class="bento-tag">Speaking · Part 1–3</span>
+              <h3>Live studio mock interviews.</h3>
+              <p>
+                15-minute recorded sessions with former examiners, paired with pronunciation and fluency telemetry.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-content">
+              <span class="bento-tag">Reading · Academic</span>
+              <h3>Pattern-first scanning.</h3>
+              <p>
+                Master True/False/Not Given and heading matching under strict 60-minute exam pacing.
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card bento-wide bento-dark reveal">
+            <div class="bento-content">
+              <span class="bento-tag">Listening · Sections 1–4</span>
+              <h3>Train your ear for distractors.</h3>
+              <p>
+                Adaptive audio drills across British, Australian, and North American accents, engineered to eliminate careless spelling and signpost misses.
+              </p>
+            </div>
+            <div class="bento-visual waveform" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (3-Step Flow) -->
+    <section id="how-it-works" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">How It Works</p>
+          <h2 class="section-title">From baseline to target band.</h2>
+          <p class="section-subtitle">
+            Three structured stages designed to eliminate guesswork and build exam-day confidence.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <span class="step-num">01</span>
+            <h3>Baseline Diagnostic</h3>
+            <p>
+              Take a 5-minute calibrated check or book a live diagnostic to pinpoint your current band and weak question types.
+            </p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-num">02</span>
+            <h3>Adaptive Practice</h3>
+            <p>
+              Work through Cambridge-grade Reading, Listening, Writing, and Speaking drills tailored to your exact score gap.
+            </p>
+          </article>
+          <article class="step-card reveal">
+            <span class="step-num">03</span>
+            <h3>Calibrated Feedback</h3>
+            <p>
+              Receive line-by-line examiner markup and live speaking coaching within 24 hours so every practice session counts.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instruments Module -->
+    <section id="instruments" class="section">
+      <div class="container">
+        <div class="instruments-header reveal">
+          <div>
+            <p class="eyebrow" data-i18n="instEyebrow">Instruments</p>
+            <h2 class="section-title" data-i18n="instTitle">Know your band score.</h2>
+            <p class="section-subtitle" data-i18n="instSubtitle">
+              Convert correct answers into an official band score and calculate your overall IELTS result with official rounding.
+            </p>
+          </div>
+          <div class="lang-toggle" role="group" aria-label="Instruments Language">
+            <button type="button" class="lang-btn is-active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          </div>
+        </div>
+
+        <!-- 3-Card Instrument Launcher -->
+        <div class="instruments-grid reveal" role="tablist" aria-label="IELTS Instruments">
+          <button type="button" class="instrument-card is-active" role="tab" aria-selected="true" data-instrument="overall">
+            <div class="instrument-icon-pill pill-blue" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="4.5" y="2.5" width="15" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                <rect x="7.5" y="5.5" width="9" height="3.5" rx="1" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.4"/>
+                <circle cx="8.5" cy="12.5" r="1" fill="currentColor"/>
+                <circle cx="12" cy="12.5" r="1" fill="currentColor"/>
+                <circle cx="15.5" cy="12.5" r="1" fill="currentColor"/>
+                <circle cx="8.5" cy="16" r="1" fill="currentColor"/>
+                <circle cx="12" cy="16" r="1" fill="currentColor"/>
+                <circle cx="15.5" cy="16" r="1" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="instrument-body">
+              <h3 data-i18n="cardOverallTitle">Overall IELTS Band Calculator</h3>
+              <p data-i18n="cardOverallDesc">Average of four skill scores, rounded using official IELTS rounding rules.</p>
+            </div>
+            <span class="instrument-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button type="button" class="instrument-card" role="tab" aria-selected="false" data-instrument="listening">
+            <div class="instrument-icon-pill pill-coral" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M4 13V12C4 7.58172 7.58172 4 12 4C16.4183 4 20 7.58172 20 12V13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="3" y="13" width="4" height="6" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <rect x="17" y="13" width="4" height="6" rx="2" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div class="instrument-body">
+              <h3 data-i18n="cardListeningTitle">Listening Band Calculator</h3>
+              <p data-i18n="cardListeningDesc">Enter your correct answers out of 40 and get your Listening band score.</p>
+            </div>
+            <span class="instrument-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button type="button" class="instrument-card" role="tab" aria-selected="false" data-instrument="reading">
+            <div class="instrument-icon-pill pill-sky" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M2 5.5C2 4.67157 2.67157 4 3.5 4H9C10.6569 4 12 5.34315 12 7V19.5C12 18.6716 11.3284 18 10.5 18H3.5C2.67157 18 2 17.3284 2 16.5V5.5Z" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M22 5.5C22 4.67157 21.3284 4 20.5 4H15C13.3431 4 12 5.34315 12 7V19.5C12 18.6716 12.6716 18 13.5 18H20.5C21.3284 18 22 17.3284 22 16.5V5.5Z" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div class="instrument-body">
+              <h3 data-i18n="cardReadingTitle">Reading Band Calculator</h3>
+              <p data-i18n="cardReadingDesc">Enter correct answers out of 40 for Academic or General Training Reading.</p>
+            </div>
+            <span class="instrument-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <!-- Panel 1: Overall IELTS Band Calculator -->
+        <div id="panelOverall" class="calc-card instrument-panel reveal" role="tabpanel">
+          <div class="calc-sliders">
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="calcListening" data-i18n="skillListening">Listening</label>
+                <span class="calc-val" id="valListening">7.0</span>
+              </div>
+              <input type="range" id="calcListening" min="4.0" max="9.0" step="0.5" value="7.0" />
+            </div>
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="calcReading" data-i18n="skillReading">Reading</label>
+                <span class="calc-val" id="valReading">6.5</span>
+              </div>
+              <input type="range" id="calcReading" min="4.0" max="9.0" step="0.5" value="6.5" />
+            </div>
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="calcWriting" data-i18n="skillWriting">Writing</label>
+                <span class="calc-val" id="valWriting">6.0</span>
+              </div>
+              <input type="range" id="calcWriting" min="4.0" max="9.0" step="0.5" value="6.0" />
+            </div>
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="calcSpeaking" data-i18n="skillSpeaking">Speaking</label>
+                <span class="calc-val" id="valSpeaking">6.5</span>
+              </div>
+              <input type="range" id="calcSpeaking" min="4.0" max="9.0" step="0.5" value="6.5" />
+            </div>
+          </div>
+
+          <div class="calc-result">
+            <span class="calc-result-eyebrow" data-i18n="overallEyebrow">Official Overall Band</span>
+            <div class="calc-overall" id="calcOverall">6.5</div>
+            <div class="calc-cefr" id="calcCefr">CEFR B2 · Competent User</div>
+            <p class="calc-raw" id="calcRaw">Raw average: 6.50 · Rounds to nearest 0.5</p>
+            <button type="button" id="applyBaselineBtn" class="btn btn-lg btn-primary btn-block" data-i18n="useBaselineBtn">
+              Use as Baseline &amp; Book
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 2: Listening Score Converter -->
+        <div id="panelListening" class="calc-card instrument-panel" role="tabpanel" hidden>
+          <div class="calc-sliders">
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="rawListeningRange" data-i18n="correctAnswersLabel">Correct Answers (out of 40)</label>
+                <div class="raw-input-wrap">
+                  <input type="number" id="rawListeningNum" class="raw-num-input" min="0" max="40" value="32" aria-label="Listening correct answers" />
+                  <span class="raw-denom">/ 40</span>
+                </div>
+              </div>
+              <input type="range" id="rawListeningRange" min="0" max="40" step="1" value="32" />
+            </div>
+            <p class="converter-hint" data-i18n="listeningHint">
+              Based on standard IELTS Listening 40-question conversion (same scale for Academic &amp; General Training).
+            </p>
+          </div>
+
+          <div class="calc-result">
+            <span class="calc-result-eyebrow" data-i18n="listeningResultEyebrow">Listening Band Score</span>
+            <div class="calc-overall" id="listeningBandOut">7.5</div>
+            <div class="calc-cefr" id="listeningAccuracyOut">80% Accuracy · 32 / 40</div>
+            <p class="calc-raw" id="listeningNextTier">35+ correct reaches Band 8.0</p>
+            <button type="button" id="sendListeningBtn" class="btn btn-lg btn-primary btn-block" data-i18n="applyToOverallBtn">
+              Apply to Overall Calculator
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel 3: Reading Score Converter -->
+        <div id="panelReading" class="calc-card instrument-panel" role="tabpanel" hidden>
+          <div class="calc-sliders">
+            <div class="calc-row">
+              <span class="calc-label-title" data-i18n="readingTypeLabel">Exam Module</span>
+              <div class="segmented-control" role="group" aria-label="Reading Module Type">
+                <button type="button" class="seg-btn is-active" data-reading-mode="academic" data-i18n="modeAcademic">Academic</button>
+                <button type="button" class="seg-btn" data-reading-mode="general" data-i18n="modeGeneral">General Training</button>
+              </div>
+            </div>
+            <div class="calc-row">
+              <div class="calc-label-row">
+                <label for="rawReadingRange" data-i18n="correctAnswersLabel">Correct Answers (out of 40)</label>
+                <div class="raw-input-wrap">
+                  <input type="number" id="rawReadingNum" class="raw-num-input" min="0" max="40" value="30" aria-label="Reading correct answers" />
+                  <span class="raw-denom">/ 40</span>
+                </div>
+              </div>
+              <input type="range" id="rawReadingRange" min="0" max="40" step="1" value="30" />
+            </div>
+            <p class="converter-hint" data-i18n="readingHint">
+              Academic and General Training Reading use different raw-to-band thresholds.
+            </p>
+          </div>
+
+          <div class="calc-result">
+            <span class="calc-result-eyebrow" data-i18n="readingResultEyebrow">Reading Band Score</span>
+            <div class="calc-overall" id="readingBandOut">7.0</div>
+            <div class="calc-cefr" id="readingAccuracyOut">75% Accuracy · 30 / 40</div>
+            <p class="calc-raw" id="readingNextTier">33+ correct reaches Band 7.5</p>
+            <button type="button" id="sendReadingBtn" class="btn btn-lg btn-primary btn-block" data-i18n="applyToOverallBtn">
+              Apply to Overall Calculator
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Examiner & Coach Profiles -->
+    <section id="coaches" class="section section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Faculty</p>
+          <h2 class="section-title">Guided by former examiners.</h2>
+          <p class="section-subtitle">
+            Every session is led by specialists who have graded thousands of official Academic and General Training papers.
+          </p>
+        </div>
+
+        <div class="coaches-grid">
+          <article class="coach-card reveal">
+            <div class="coach-avatar avatar-blue" aria-hidden="true">EW</div>
+            <span class="coach-role">Former IELTS Examiner · 11 yrs</span>
+            <h3>Dr. Eleanor Vance</h3>
+            <p>Specializes in Writing Task 2 argumentation, lexical precision, and Band 8.0+ coherence structures.</p>
+            <div class="coach-tags">
+              <span>Writing</span><span>Academic</span>
+            </div>
+          </article>
+
+          <article class="coach-card reveal">
+            <div class="coach-avatar avatar-slate" aria-hidden="true">MK</div>
+            <span class="coach-role">Speaking &amp; Fluency Lead · 9 yrs</span>
+            <h3>Marcus Holloway</h3>
+            <p>Trains Part 2 long-turn storytelling, natural idiomatic phrasing, and connected speech under pressure.</p>
+            <div class="coach-tags">
+              <span>Speaking</span><span>Pronunciation</span>
+            </div>
+          </article>
+
+          <article class="coach-card reveal">
+            <div class="coach-avatar avatar-indigo" aria-hidden="true">SL</div>
+            <span class="coach-role">Reading &amp; Listening Strategist · 8 yrs</span>
+            <h3>Sophia Lin</h3>
+            <p>Teaches rapid paraphrase mapping, distractor elimination, and 60-minute pacing systems.</p>
+            <div class="coach-tags">
+              <span>Reading</span><span>Listening</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dark Contrast Methodology / Metrics Section -->
+    <section id="methodology" class="section section-dark">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Results</p>
+          <h2 class="section-title">Built for measurable outcomes.</h2>
+          <p class="section-subtitle">
+            Structured sprints designed around your exam date, whether you have three weeks or three months.
+          </p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card reveal">
+            <span class="metric-number">94%</span>
+            <p class="metric-desc">of students reach Band 7.5 or higher within 8 weeks.</p>
+          </div>
+          <div class="metric-card reveal">
+            <span class="metric-number">1.5+</span>
+            <p class="metric-desc">average overall band improvement from initial diagnostic.</p>
+          </div>
+          <div class="metric-card reveal">
+            <span class="metric-number">24h</span>
+            <p class="metric-desc">turnaround on full-length Writing &amp; Speaking evaluations.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Results (Before / After Band Deltas) -->
+    <section id="results" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Student Outcomes</p>
+          <h2 class="section-title">Real stories. Verified scores.</h2>
+          <p class="section-subtitle">
+            Students across Kazakhstan and Central Asia reaching their university and career targets.
+          </p>
+        </div>
+
+        <div class="testimonials-grid">
+          <article class="testimonial-card reveal">
+            <div class="testimonial-top">
+              <div class="band-delta">
+                <span>5.5</span>
+                <span aria-hidden="true">→</span>
+                <strong>7.0</strong>
+                <em class="delta-badge">+1.5</em>
+              </div>
+              <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+            </div>
+            <p class="testimonial-quote">
+              &ldquo;Line-by-line Writing Task 2 feedback showed me exactly why I was stuck at 5.5. Six weeks later I scored 7.0 overall.&rdquo;
+            </p>
+            <div class="testimonial-author">
+              <strong>Aliya M.</strong>
+              <span>Almaty · NU &amp; UK MSc Applicant</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card reveal">
+            <div class="testimonial-top">
+              <div class="band-delta">
+                <span>6.0</span>
+                <span aria-hidden="true">→</span>
+                <strong>7.5</strong>
+                <em class="delta-badge">+1.5</em>
+              </div>
+              <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+            </div>
+            <p class="testimonial-quote">
+              &ldquo;The Reading distractor drills and timed Speaking mocks completely removed my exam anxiety. Hit 8.0 in Listening.&rdquo;
+            </p>
+            <div class="testimonial-author">
+              <strong>Dmitry K.</strong>
+              <span>Astana · Software Engineer</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card reveal">
+            <div class="testimonial-top">
+              <div class="band-delta">
+                <span>6.5</span>
+                <span aria-hidden="true">→</span>
+                <strong>8.0</strong>
+                <em class="delta-badge">+1.5</em>
+              </div>
+              <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+            </div>
+            <p class="testimonial-quote">
+              &ldquo;Structured sprints kept me accountable every week. Moving Speaking from 6.5 to 8.0 made all the difference.&rdquo;
+            </p>
+            <div class="testimonial-author">
+              <strong>Sanzhar B.</strong>
+              <span>Tashkent · Graduate Fellow</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Study Plans & Pricing Comparison -->
+    <section id="plans" class="section section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Study Plans</p>
+          <h2 class="section-title">Structured for your timeline.</h2>
+          <p class="section-subtitle">
+            Choose a focused sprint or a complete transformation. Selecting a plan configures your reservation automatically.
+          </p>
+        </div>
+
+        <div class="plans-grid">
+          <article class="plan-card reveal">
+            <div class="plan-top">
+              <span class="plan-name">Sprint</span>
+              <span class="plan-duration">2 Weeks · Rapid Polish</span>
+              <div class="plan-price">$190</div>
+            </div>
+            <ul class="plan-features">
+              <li>2× 1-on-1 Coaching Sessions</li>
+              <li>2 Annotated Writing Critiques</li>
+              <li>1 Full Speaking Mock Interview</li>
+              <li>Custom 14-Day Exam Checklist</li>
+            </ul>
+            <button type="button" class="btn btn-lg btn-secondary btn-block select-plan-btn" data-plan="Sprint (2 Weeks)" data-price="$190 package">
+              Select Sprint
+            </button>
+          </article>
+
+          <article class="plan-card plan-featured reveal">
+            <div class="plan-badge">Most Popular</div>
+            <div class="plan-top">
+              <span class="plan-name">Standard</span>
+              <span class="plan-duration">6 Weeks · +1.0 to 1.5 Band</span>
+              <div class="plan-price">$420</div>
+            </div>
+            <ul class="plan-features">
+              <li>6× 1-on-1 Coaching Sessions</li>
+              <li>6 Annotated Writing Critiques</li>
+              <li>2 Full Speaking Mock Interviews</li>
+              <li>Full Diagnostic &amp; Weekly Tracking</li>
+            </ul>
+            <button type="button" class="btn btn-lg btn-primary btn-block select-plan-btn" data-plan="Standard (6 Weeks)" data-price="$420 package">
+              Select Standard
+            </button>
+          </article>
+
+          <article class="plan-card reveal">
+            <div class="plan-top">
+              <span class="plan-name">Intensive</span>
+              <span class="plan-duration">12 Weeks · Band 8.0+ Mastery</span>
+              <div class="plan-price">$760</div>
+            </div>
+            <ul class="plan-features">
+              <li>12× 1-on-1 Coaching Sessions</li>
+              <li>Unlimited Writing Markup (24h)</li>
+              <li>4 Full Examiner Mock Exams</li>
+              <li>Priority Rescheduling &amp; Support</li>
+            </ul>
+            <button type="button" class="btn btn-lg btn-secondary btn-block select-plan-btn" data-plan="Intensive (12 Weeks)" data-price="$760 package">
+              Select Intensive
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Booking Section (Apple Store Configurator Style) -->
+    <section id="book" class="section booking-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">Reserve Your Seat</p>
+          <h2 class="section-title">Book your preparation session.</h2>
+          <p class="section-subtitle">
+            Configure your target band, coaching format, and preferred time. We&rsquo;ll prepare a custom diagnostic before we meet.
+          </p>
+        </div>
+
+        <div class="booking-layout reveal">
+          <form id="bookingForm" class="booking-form" novalidate>
+            <!-- Step 1: Target Band -->
+            <fieldset class="form-group">
+              <legend class="group-title">1. Choose your target band</legend>
+              <div class="option-grid option-grid-4" role="radiogroup" aria-label="Target Band Score">
+                <label class="option-card">
+                  <input type="radio" name="targetBand" value="7.0" />
+                  <span class="option-main">Band 7.0</span>
+                  <span class="option-sub">University entry</span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="targetBand" value="7.5" checked />
+                  <span class="option-main">Band 7.5</span>
+                  <span class="option-sub">Competitive MSc</span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="targetBand" value="8.0" />
+                  <span class="option-main">Band 8.0</span>
+                  <span class="option-sub">Medical / Law</span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="targetBand" value="8.5+" />
+                  <span class="option-main">Band 8.5+</span>
+                  <span class="option-sub">Mastery tier</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Step 2: Coaching Format -->
+            <fieldset class="form-group">
+              <legend class="group-title">2. Select your format</legend>
+              <div class="option-grid option-grid-3" role="radiogroup" aria-label="Coaching Format">
+                <label class="option-card">
+                  <input type="radio" name="format" value="1-on-1 Coaching" data-price="$85 / session" checked />
+                  <span class="option-main">1-on-1 Coaching</span>
+                  <span class="option-sub">Private examiner · $85</span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="format" value="Small Cohort (Max 6)" data-price="$45 / session" />
+                  <span class="option-main">Small Cohort</span>
+                  <span class="option-sub">Max 6 students · $45</span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="format" value="Diagnostic Assessment" data-price="Complimentary" />
+                  <span class="option-main">Free Diagnostic</span>
+                  <span class="option-sub">30-min baseline · Free</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Step 3: Focus Area & Schedule -->
+            <div class="form-group">
+              <h3 class="group-title">3. Focus &amp; schedule</h3>
+              <div class="input-row">
+                <div class="field">
+                  <label for="moduleFocus">Primary Focus</label>
+                  <select id="moduleFocus" name="moduleFocus">
+                    <option value="Full 4-Module Exam">Full 4-Module Exam</option>
+                    <option value="Writing & Speaking">Writing &amp; Speaking</option>
+                    <option value="Writing Task 1 & 2">Writing Task 1 &amp; 2</option>
+                    <option value="Speaking Fluency">Speaking Fluency</option>
+                    <option value="Reading & Listening">Reading &amp; Listening</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sessionDate">Preferred Date</label>
+                  <input type="date" id="sessionDate" name="sessionDate" required />
+                  <span class="field-error" id="dateError" role="alert"></span>
+                </div>
+              </div>
+
+              <div class="field" style="margin-top: 16px;">
+                <label>Preferred Time Slot</label>
+                <div class="time-pills" role="radiogroup" aria-label="Preferred Time Slot">
+                  <label class="time-pill">
+                    <input type="radio" name="timeSlot" value="09:00 AM" checked />
+                    <span>09:00 AM</span>
+                  </label>
+                  <label class="time-pill">
+                    <input type="radio" name="timeSlot" value="11:30 AM" />
+                    <span>11:30 AM</span>
+                  </label>
+                  <label class="time-pill">
+                    <input type="radio" name="timeSlot" value="03:00 PM" />
+                    <span>03:00 PM</span>
+                  </label>
+                  <label class="time-pill">
+                    <input type="radio" name="timeSlot" value="06:30 PM" />
+                    <span>06:30 PM</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 4: Contact Details -->
+            <div class="form-group">
+              <h3 class="group-title">4. Your details</h3>
+              <div class="input-row">
+                <div class="field">
+                  <label for="fullName">Full Name</label>
+                  <input type="text" id="fullName" name="fullName" placeholder="Alex Mercer" autocomplete="name" required />
+                  <span class="field-error" id="nameError" role="alert"></span>
+                </div>
+                <div class="field">
+                  <label for="email">Email Address</label>
+                  <input type="email" id="email" name="email" placeholder="alex@example.com" autocomplete="email" required />
+                  <span class="field-error" id="emailError" role="alert"></span>
+                </div>
+              </div>
+              <div class="field" style="margin-top: 16px;">
+                <label for="notes">Current Level or Exam Date (Optional)</label>
+                <textarea id="notes" name="notes" rows="3" placeholder="e.g., Currently at Band 6.5, taking IELTS Academic on January 18."></textarea>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-lg btn-primary btn-block">
+              Confirm Reservation
+            </button>
+          </form>
+
+          <!-- Live Summary Card -->
+          <aside class="booking-summary" aria-label="Reservation Summary">
+            <div class="summary-card">
+              <p class="summary-eyebrow">Your Configuration</p>
+              <h3 class="summary-title">IELTS Preparation</h3>
+
+              <dl class="summary-list">
+                <div class="summary-item">
+                  <dt>Target Score</dt>
+                  <dd id="sumBand">Band 7.5</dd>
+                </div>
+                <div class="summary-item">
+                  <dt>Format</dt>
+                  <dd id="sumFormat">1-on-1 Coaching</dd>
+                </div>
+                <div class="summary-item">
+                  <dt>Study Plan</dt>
+                  <dd id="sumPlan">Single Session</dd>
+                </div>
+                <div class="summary-item">
+                  <dt>Focus</dt>
+                  <dd id="sumFocus">Full 4-Module Exam</dd>
+                </div>
+                <div class="summary-item">
+                  <dt>Schedule</dt>
+                  <dd id="sumSchedule">Select a date · 09:00 AM</dd>
+                </div>
+              </dl>
+
+              <div class="summary-divider"></div>
+
+              <div class="summary-total">
+                <span>Session Rate</span>
+                <strong id="sumPrice">$85 / session</strong>
+              </div>
+              <p class="summary-note">
+                No payment required today. Reschedule or cancel anytime up to 12 hours before your session.
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Confirmation State (Hidden until submitted) -->
+        <div id="bookingConfirmation" class="confirmation-card" hidden>
+          <div class="confirmation-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path d="M5 13L9 17L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <p class="eyebrow">Reservation Confirmed</p>
+          <h3 class="confirmation-title">You&rsquo;re all set, <span id="confName"></span>.</h3>
+          <p class="confirmation-copy">
+            We&rsquo;ve sent your diagnostic prep kit and calendar invite to <strong id="confEmail"></strong>.
+          </p>
+          <div class="confirmation-details" id="confDetails"></div>
+          <div class="confirmation-actions">
+            <button type="button" id="downloadIcsBtn" class="btn btn-lg btn-primary">
+              Download Calendar Invite (.ics)
+            </button>
+            <button type="button" id="resetBookingBtn" class="btn btn-lg btn-secondary">
+              Book Another Session
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Reservations (localStorage) -->
+        <div id="savedReservations" class="saved-reservations" hidden>
+          <div class="saved-header">
+            <div>
+              <h3>Your Saved Reservations</h3>
+              <p>Stored locally in your browser.</p>
+            </div>
+            <button type="button" id="clearReservationsBtn" class="btn btn-sm btn-secondary">
+              Clear History
+            </button>
+          </div>
+          <div id="savedList" class="saved-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <div class="section-header reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 class="section-title">Questions, answered clearly.</h2>
+          <p class="section-subtitle">
+            Everything you need to know about our materials, guarantees, and booking process.
+          </p>
+        </div>
+
+        <div class="faq-list reveal">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Are your practice materials based on official IELTS formats?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-panel" hidden>
+              <p>
+                Yes. All Reading, Listening, Writing, and Speaking tasks follow official Cambridge, British Council, and IDP exam structures and public band descriptors.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>How does the +1.0 band improvement guarantee work?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-panel" hidden>
+              <p>
+                Students on our Standard (6-week) or Intensive (12-week) plans who complete all scheduled mocks and writing submissions are eligible for free extra coaching if they do not gain at least +1.0 band.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Do you support both Academic and General Training?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-panel" hidden>
+              <p>
+                Yes. You can configure both your Reading Score Converter and coaching sessions for either IELTS Academic (university entry) or General Training (immigration &amp; work).
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>What payment methods are accepted?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-panel" hidden>
+              <p>
+                No payment is required to reserve a diagnostic slot. For full study plans, we accept Kaspi, Halyk, Visa, and Mastercard, and you can reschedule up to 12 hours before any session.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5-Question Mini-Diagnostic Modal -->
+  <div id="diagnosticModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="diagModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <p class="eyebrow" style="margin-bottom: 4px;">2-Min Baseline Check</p>
+          <h3 id="diagModalTitle">Mini IELTS Diagnostic</h3>
+        </div>
+        <button type="button" id="closeDiagnosticBtn" class="modal-close" aria-label="Close diagnostic modal">&times;</button>
+      </div>
+
+      <div id="diagQuizView">
+        <div class="diag-progress-row">
+          <span id="diagProgressLabel">Question 1 of 5</span>
+          <div class="diag-progress-track">
+            <div id="diagProgressFill" class="diag-progress-fill" style="width: 20%;"></div>
+          </div>
+        </div>
+        <p id="diagQuestionText" class="diag-question"></p>
+        <div id="diagOptions" class="diag-options"></div>
+      </div>
+
+      <div id="diagResultView" class="diag-result" hidden>
+        <span class="calc-result-eyebrow">Estimated Baseline</span>
+        <div id="diagEstBand" class="calc-overall">7.0</div>
+        <p id="diagScoreSummary" class="calc-raw"></p>
+        <div class="confirmation-actions">
+          <button type="button" id="diagApplyBookBtn" class="btn btn-lg btn-primary">
+            Apply Baseline &amp; Book
+          </button>
+          <button type="button" id="diagRetakeBtn" class="btn btn-lg btn-secondary">
+            Retake
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>QazScore</strong>
+        <span>Precision IELTS preparation studio.</span>
+      </div>
+      <div class="footer-links">
+        <a href="#overview">Overview</a>
+        <a href="#modules">Modules</a>
+        <a href="#methodology">Methodology</a>
+        <a href="#book">Booking</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 QazScore. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
