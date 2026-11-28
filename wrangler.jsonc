@@ -1,0 +1,13 @@
+// Cloudflare Worker (static assets only). Replaces Wrangler's automatic config, which served the
+// landing page with HTTP 200 for every unknown path.
+{
+  "name": "qazscore",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get dist/404.html with status 404. public/_redirects runs first, so /app/* keeps
+    // reaching the React app (deep links and refresh).
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

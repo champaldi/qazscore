@@ -83,6 +83,8 @@ function Shell({ db }: { db: SupabaseClient }) {
         <Layout email={session!.user.email ?? ""} profile={access!.profile} onSignOut={signOut} navigate={navigate}>
           {route.screen === "dashboard" ? (
             <Dashboard email={session!.user.email ?? ""} profile={access!.profile!} navigate={navigate} />
+          ) : route.screen === "feedback" ? (
+            <Feedback db={db} uid={uid!} navigate={navigate} />
           ) : (
             <Placeholder skill={route.screen} navigate={navigate} />
           )}
@@ -128,9 +130,7 @@ function Login({ db }: { db: SupabaseClient }) {
         <button className="btn btn-lg btn-primary btn-block" type="submit" disabled={busy}>
           {busy ? "Входим…" : "Войти"}
         </button>
-        <p className="app-note">
-          Регистрация закрыта: доступ выдаёт администратор. <a href="/#join">Оставить заявку на бета-тест</a>
-        </p>
+        <p className="app-note">Бета-тест закрытый: войти можно только по приглашению.</p>
       </form>
     </Centered>
   );
@@ -139,12 +139,12 @@ function Login({ db }: { db: SupabaseClient }) {
 function Blocked({ access, onSignOut }: { access: Access; onSignOut: () => void }) {
   const p = access.profile;
   const [title, text] = access.failed
-    ? ["Не удалось загрузить профиль", "Проверьте интернет и обновите страницу."]
+    ? ["Не удалось загрузить профиль", "Проверь интернет и обнови страницу."]
     : p?.status === "suspended"
-      ? ["Доступ приостановлен", "Напишите администратору, чтобы восстановить доступ."]
+      ? ["Доступ приостановлен", "Чтобы восстановить доступ, напиши организатору беты."]
       : p?.status === "active" && p.access_until
-        ? ["Срок доступа истёк", `Доступ был открыт до ${formatDate(p.access_until)}. Напишите администратору, чтобы продлить его.`]
-        : ["Аккаунт ещё не активирован", "Администратор откроет доступ к тестам после проверки. Обычно это занимает до суток."];
+        ? ["Срок доступа истёк", `Доступ был открыт до ${formatDate(p.access_until)}. Чтобы продлить его, напиши организатору беты.`]
+        : ["Доступ ещё не открыт", "Мы откроем доступ и сообщим тебе. Если ждёшь слишком долго, напиши организатору беты."];
   return (
     <Centered>
       <div className="app-card">
@@ -175,6 +175,9 @@ function Layout(props: { email: string; profile: Profile | null; onSignOut: () =
           </Link>
           <div className="app-bar-user">
             <span className="app-muted">{props.profile?.full_name || props.email}</span>
+            <Link to="/app/feedback" navigate={props.navigate} className="app-bar-link">
+              Сообщить о проблеме
+            </Link>
             <button className="btn btn-sm btn-secondary" onClick={props.onSignOut}>
               Выйти
             </button>
@@ -190,18 +193,18 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
   return (
     <>
       <p className="eyebrow">Личный кабинет</p>
-      <h1 className="app-h1">Здравствуйте{profile.full_name ? `, ${profile.full_name}` : ""}!</h1>
+      <h1 className="app-h1">Привет{profile.full_name ? `, ${profile.full_name}` : ""}!</h1>
 
       <div className="app-grid">
         <Link to="/app/reading" navigate={navigate} className="app-card app-tile">
           <h2>Reading</h2>
-          <p className="app-muted">Academic, 60 минут, 40 вопросов. Полные тесты и отдельные части.</p>
+          <p className="app-muted">TRUE / FALSE / NOT GIVEN, YES / NO / NOT GIVEN и заголовки к абзацам.</p>
           <span className="app-soon">Скоро</span>
         </Link>
         <Link to="/app/listening" navigate={navigate} className="app-card app-tile">
           <h2>Listening</h2>
-          <p className="app-muted">4 части, 40 вопросов, аудио звучит один раз.</p>
-          <span className="app-soon">Скоро</span>
+          <p className="app-muted">Появится позже.</p>
+          <span className="app-soon">Позже</span>
         </Link>
       </div>
 
@@ -230,9 +233,11 @@ function Placeholder({ skill, navigate }: { skill: "reading" | "listening"; navi
   return (
     <div className="app-card">
       <p className="eyebrow">{skill === "reading" ? "Reading" : "Listening"}</p>
-      <h1 className="app-h1">Тренажёр скоро появится</h1>
+      <h1 className="app-h1">{skill === "reading" ? "Задания скоро появятся" : "Listening появится позже"}</h1>
       <p className="section-subtitle">
-        Здесь будут тесты с таймером, автосохранением и разбором ошибок. Мы сообщим, когда он откроется.
+        {skill === "reading"
+          ? "Здесь будут задания с подсказками, практика и тренировочный тест с разбором ошибок. Мы сообщим, когда всё будет готово."
+          : "Мы добавим Listening, когда будут готовы аудиозаписи."}
       </p>
       <div className="app-actions">
         <Link to="/app/" navigate={navigate} className="btn btn-lg btn-secondary">
@@ -243,16 +248,94 @@ function Placeholder({ skill, navigate }: { skill: "reading" | "listening"; navi
   );
 }
 
+function Feedback({ db, uid, navigate }: { db: SupabaseClient; uid: string; navigate: (to: string) => void }) {
+  type Item = { id: string; message: string; created_at: string };
+  const [items, setItems] = useState<Item[]>();
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    // Filter by own id: RLS would show an admin everyone's messages here.
+    db.from("feedback").select("id, message, created_at").eq("user_id", uid).order("created_at", { ascending: false })
+      .then(({ data }) => setItems((data as Item[] | null) ?? []));
+  }, [db, uid, reload]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const message = String(new FormData(form).get("message")).trim();
+    setSent(false);
+    if (message.length < 1 || message.length > 2000) {
+      setError("Напиши, что случилось (до 2000 символов).");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const { error } = await db.from("feedback").insert({ message });
+    setBusy(false);
+    if (error) {
+      setError("Не удалось отправить. Проверь интернет и попробуй ещё раз.");
+      return;
+    }
+    form.reset();
+    setSent(true);
+    setReload((n) => n + 1);
+  }
+
+  return (
+    <div className="app-card">
+      <p className="eyebrow">Обратная связь</p>
+      <h1 className="app-h1">Сообщить о проблеме</h1>
+      <p className="section-subtitle">
+        Что-то не работает, непонятно или есть идея? Напиши, что случилось и на какой странице. Это видит только организатор беты.
+      </p>
+      <form className="app-form" onSubmit={submit} aria-busy={busy}>
+        <div className="field">
+          <label htmlFor="message">Сообщение</label>
+          <textarea id="message" name="message" rows={5} maxLength={2000} required />
+        </div>
+        <p className="field-error" role="alert">{error}</p>
+        {sent && <p className="app-ok" role="status">Спасибо! Сообщение отправлено.</p>}
+        <button className="btn btn-lg btn-primary" type="submit" disabled={busy}>
+          {busy ? "Отправляем…" : "Отправить"}
+        </button>
+      </form>
+
+      {items && items.length > 0 && (
+        <section className="app-feedback-list" aria-labelledby="sent-title">
+          <h2 id="sent-title">Твои сообщения</h2>
+          <ul>
+            {items.map((f) => (
+              <li key={f.id}>
+                <span className="app-muted">{new Date(f.created_at).toLocaleDateString("ru-RU")}</span>
+                <p>{f.message}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="app-actions">
+        <Link to="/app/" navigate={navigate} className="btn btn-lg btn-secondary">
+          ← В кабинет
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function ConfigError({ kind }: { kind: "missing" | "privileged" | null }) {
+  // Technical detail for whoever deploys; students only see the plain message below.
+  console.error(kind === "privileged"
+    ? "QazScore: VITE_SUPABASE_ANON_KEY is a secret/service_role key. Use the anon/publishable key and rebuild."
+    : "QazScore: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see .env.example) and rebuild.");
   return (
     <Centered>
       <div className="app-card">
-        <h1 className="app-h1">Приложение не настроено</h1>
-        <p className="section-subtitle">
-          {kind === "privileged"
-            ? "Указан секретный (service_role) ключ. В браузер можно отдавать только anon/publishable ключ: замените VITE_SUPABASE_ANON_KEY и пересоберите приложение."
-            : "Задайте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local (см. .env.example) и перезапустите сервер."}
-        </p>
+        <h1 className="app-h1">Сайт временно недоступен</h1>
+        <p className="section-subtitle">Попробуй зайти позже.</p>
       </div>
     </Centered>
   );

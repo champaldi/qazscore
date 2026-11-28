@@ -5,12 +5,13 @@ export type Auth =
   | { kind: "signed_out" }
   | { kind: "signed_in"; active: boolean };
 
-export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "listening";
+export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "listening" | "feedback";
 
 const PRIVATE: Record<string, Screen> = {
   "/app/": "dashboard",
   "/app/reading": "reading",
   "/app/listening": "listening",
+  "/app/feedback": "feedback",
 };
 
 /** Which screen a path shows for the current auth state, or where to redirect instead. */
@@ -38,9 +39,9 @@ export function isPrivilegedKey(key: string): boolean {
 /** Russian message for a failed signInWithPassword. */
 export function loginErrorMessage(err: { code?: string; status?: number; name?: string }): string {
   if (err.code === "invalid_credentials") return "Неверный email или пароль.";
-  if (err.code === "email_not_confirmed") return "Email не подтверждён. Напишите администратору.";
-  if (err.code === "email_provider_disabled") return "Вход по email сейчас отключён. Напишите администратору.";
-  if (err.status === 429 || err.code === "over_request_rate_limit") return "Слишком много попыток. Подождите минуту и попробуйте снова.";
-  if (err.name === "AuthRetryableFetchError" || err.status === 0) return "Нет связи с сервером. Проверьте интернет и попробуйте снова.";
-  return "Не удалось войти. Попробуйте позже.";
+  if (err.code === "email_not_confirmed") return "Аккаунт ещё не готов. Напиши организатору беты.";
+  if (err.code === "email_provider_disabled") return "Вход временно недоступен. Попробуй позже.";
+  if (err.status === 429 || err.code === "over_request_rate_limit") return "Слишком много попыток. Подожди минуту и попробуй снова.";
+  if (err.name === "AuthRetryableFetchError" || err.status === 0) return "Нет связи с сервером. Проверь интернет и попробуй снова.";
+  return "Не удалось войти. Попробуй позже.";
 }

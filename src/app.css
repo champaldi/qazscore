@@ -168,3 +168,61 @@
     margin-bottom: 10px;
   }
 }
+
+.app-bar-link {
+  font-size: 13px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.app-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.app-form .btn {
+  align-self: flex-start;
+}
+
+.app-ok {
+  color: var(--success);
+  font-size: 14px;
+}
+
+.app-feedback-list {
+  margin-top: 32px;
+}
+
+.app-feedback-list h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.app-feedback-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.app-feedback-list li {
+  border-top: 1px solid var(--border-light);
+  padding-top: 12px;
+  font-size: 14px;
+}
+
+.app-feedback-list p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .app-bar-user > .app-muted {
+    display: none;
+  }
+}

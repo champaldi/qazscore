@@ -15,11 +15,12 @@ test("nothing is decided while the session or profile is loading", () => {
 });
 
 test("signed-out visitors are sent to login from every private route", () => {
-  for (const p of ["/app", "/app/", "/app/reading", "/app/listening/"]) assert.deepEqual(resolveRoute(p, out), { redirect: "/app/login" });
+  for (const p of ["/app", "/app/", "/app/reading", "/app/listening/", "/app/feedback"]) assert.deepEqual(resolveRoute(p, out), { redirect: "/app/login" });
   assert.deepEqual(resolveRoute("/app/login", out), { screen: "login" });
 });
 
-test("active students reach the dashboard and both sections; login bounces them home", () => {
+test("active students reach the dashboard, both sections and feedback; login bounces them home", () => {
+  assert.deepEqual(resolveRoute("/app/feedback", active), { screen: "feedback" });
   assert.deepEqual(resolveRoute("/app", active), { screen: "dashboard" });
   assert.deepEqual(resolveRoute("/app/", active), { screen: "dashboard" });
   assert.deepEqual(resolveRoute("/app/reading", active), { screen: "reading" });
@@ -28,7 +29,7 @@ test("active students reach the dashboard and both sections; login bounces them 
 });
 
 test("pending, suspended or expired accounts see the blocked screen, never content", () => {
-  for (const p of ["/app/", "/app/reading", "/app/listening"]) assert.deepEqual(resolveRoute(p, inactive), { screen: "blocked" });
+  for (const p of ["/app/", "/app/reading", "/app/listening", "/app/feedback"]) assert.deepEqual(resolveRoute(p, inactive), { screen: "blocked" });
   assert.deepEqual(resolveRoute("/app/login", inactive), { redirect: "/app/" });
 });
 
@@ -46,10 +47,18 @@ test("privileged keys are recognised and refused; public keys are allowed", () =
   assert.equal(isPrivilegedKey("not-a-jwt"), false);
 });
 
-test("login errors map to clear Russian messages", () => {
+test("login errors map to clear Russian messages in the informal form", () => {
   assert.equal(loginErrorMessage({ code: "invalid_credentials", status: 400 }), "Неверный email или пароль.");
   assert.match(loginErrorMessage({ status: 429 }), /Слишком много попыток/);
-  assert.match(loginErrorMessage({ code: "email_provider_disabled", status: 422 }), /Вход по email сейчас отключён/); // seen on the hosted project
+  assert.match(loginErrorMessage({ code: "email_provider_disabled", status: 422 }), /Вход временно недоступен/); // seen on the hosted project
   assert.match(loginErrorMessage({ name: "AuthRetryableFetchError", status: 0 }), /Нет связи/);
   assert.match(loginErrorMessage({ code: "unexpected_failure", status: 500 }), /Не удалось войти/);
+});
+
+test("student-facing messages use \"ты\" and no developer terms", () => {
+  const msgs = [{ code: "invalid_credentials" }, { code: "email_not_confirmed" }, { code: "email_provider_disabled" }, { status: 429 }, { status: 0 }, { status: 500 }].map(loginErrorMessage);
+  for (const m of msgs) {
+    assert.doesNotMatch(m, /(?:^|\s)(Попробуйте|Подождите|Проверьте|Напишите|Вы)/u, m);
+    assert.doesNotMatch(m, /администратор|provider|email_|service_role|VITE_/i, m);
+  }
 });
