@@ -1,0 +1,333 @@
+{
+  "schema": "qazscore.reading/1",
+  "slug": "qa-fixture-l3-practice",
+  "level": 3,
+  "pool": "main",
+  "title": "QA fixture: Level 3 practice test",
+  "domain": "environmental-technology",
+  "rights": {
+    "kind": "original",
+    "author": "QA fixture"
+  },
+  "duration_min": 20,
+  "passage": {
+    "id": "P1",
+    "title": "QA passage four",
+    "paragraphs": [
+      {
+        "id": "A",
+        "sentences": [
+          {
+            "id": "A1",
+            "text": "QA sentence A1."
+          },
+          {
+            "id": "A2",
+            "text": "QA sentence A2."
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "sentences": [
+          {
+            "id": "B1",
+            "text": "QA sentence B1."
+          },
+          {
+            "id": "B2",
+            "text": "QA sentence B2."
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "sentences": [
+          {
+            "id": "C1",
+            "text": "QA sentence C1."
+          },
+          {
+            "id": "C2",
+            "text": "QA sentence C2."
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "sentences": [
+          {
+            "id": "D1",
+            "text": "QA sentence D1."
+          },
+          {
+            "id": "D2",
+            "text": "QA sentence D2."
+          }
+        ]
+      },
+      {
+        "id": "E",
+        "sentences": [
+          {
+            "id": "E1",
+            "text": "QA sentence E1."
+          },
+          {
+            "id": "E2",
+            "text": "QA sentence E2."
+          }
+        ]
+      },
+      {
+        "id": "F",
+        "sentences": [
+          {
+            "id": "F1",
+            "text": "QA sentence F1."
+          },
+          {
+            "id": "F2",
+            "text": "QA sentence F2."
+          }
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "type": "tfng",
+      "instructions": "QA instructions TFNG.",
+      "items": [
+        {
+          "id": "1",
+          "stem": "QA statement 1.",
+          "answer": "TRUE",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "FALSE": "ERR-SEM-PARA",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 1."
+          }
+        },
+        {
+          "id": "2",
+          "stem": "QA statement 2.",
+          "answer": "FALSE",
+          "evidence": [
+            "A2"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "TRUE": "ERR-SEM-PARA",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 2."
+          }
+        },
+        {
+          "id": "3",
+          "stem": "QA statement 3.",
+          "answer": "NOT GIVEN",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "TRUE": "ERR-SEM-PARA",
+            "FALSE": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 3."
+          }
+        },
+        {
+          "id": "4",
+          "stem": "QA statement 4.",
+          "answer": "TRUE",
+          "evidence": [
+            "A2"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "FALSE": "ERR-SEM-PARA",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 4."
+          }
+        },
+        {
+          "id": "5",
+          "stem": "QA statement 5.",
+          "answer": "FALSE",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "TRUE": "ERR-SEM-PARA",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 5."
+          }
+        },
+        {
+          "id": "6",
+          "stem": "QA statement 6.",
+          "answer": "NOT GIVEN",
+          "evidence": [
+            "A2"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "TRUE": "ERR-SEM-PARA",
+            "FALSE": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 6."
+          }
+        },
+        {
+          "id": "7",
+          "stem": "QA statement 7.",
+          "answer": "TRUE",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-PARA",
+          "option_errors": {
+            "FALSE": "ERR-SEM-PARA",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 7."
+          }
+        }
+      ]
+    },
+    {
+      "type": "headings",
+      "instructions": "QA instructions headings.",
+      "headings": [
+        {
+          "id": "i",
+          "text": "QA heading i"
+        },
+        {
+          "id": "ii",
+          "text": "QA heading ii"
+        },
+        {
+          "id": "iii",
+          "text": "QA heading iii"
+        },
+        {
+          "id": "iv",
+          "text": "QA heading iv"
+        },
+        {
+          "id": "v",
+          "text": "QA heading v"
+        },
+        {
+          "id": "vi",
+          "text": "QA heading vi"
+        },
+        {
+          "id": "vii",
+          "text": "QA heading vii"
+        }
+      ],
+      "items": [
+        {
+          "id": "8",
+          "paragraph": "B",
+          "answer": "ii",
+          "evidence": [
+            "B1"
+          ],
+          "subskill": "SK-MAIN",
+          "option_errors": {
+            "vii": "ERR-HDG-WORD",
+            "default": "ERR-NAV-SKIM"
+          },
+          "explain": {
+            "logic": "QA logic 8."
+          }
+        },
+        {
+          "id": "9",
+          "paragraph": "C",
+          "answer": "iii",
+          "evidence": [
+            "C1"
+          ],
+          "subskill": "SK-MAIN",
+          "option_errors": {
+            "vii": "ERR-HDG-WORD",
+            "default": "ERR-NAV-SKIM"
+          },
+          "explain": {
+            "logic": "QA logic 9."
+          }
+        },
+        {
+          "id": "10",
+          "paragraph": "D",
+          "answer": "iv",
+          "evidence": [
+            "D1"
+          ],
+          "subskill": "SK-MAIN",
+          "option_errors": {
+            "vii": "ERR-HDG-WORD",
+            "default": "ERR-NAV-SKIM"
+          },
+          "explain": {
+            "logic": "QA logic 10."
+          }
+        },
+        {
+          "id": "11",
+          "paragraph": "E",
+          "answer": "v",
+          "evidence": [
+            "E1"
+          ],
+          "subskill": "SK-MAIN",
+          "option_errors": {
+            "vii": "ERR-HDG-WORD",
+            "default": "ERR-NAV-SKIM"
+          },
+          "explain": {
+            "logic": "QA logic 11."
+          }
+        },
+        {
+          "id": "12",
+          "paragraph": "F",
+          "answer": "vi",
+          "evidence": [
+            "F1"
+          ],
+          "subskill": "SK-MAIN",
+          "option_errors": {
+            "vii": "ERR-HDG-WORD",
+            "default": "ERR-NAV-SKIM"
+          },
+          "explain": {
+            "logic": "QA logic 12."
+          }
+        }
+      ]
+    }
+  ]
+}

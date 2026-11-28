@@ -1,0 +1,74 @@
+{
+  "schema": "qazscore.reading/1",
+  "slug": "<l1-tfng-0001>",
+  "level": "<1 | 2 | 3>",
+  "pool": "<main | transfer>",
+  "title": "<SET TITLE>",
+  "domain": "<natural-sciences | social-sciences | history-of-science | environmental-technology>",
+  "rights": { "kind": "<original | licensed>", "author": "<NAME>", "source": "<ONLY IF LICENSED, ELSE DELETE THIS FIELD>" },
+  "duration_min": "<20 FOR LEVEL 3; DELETE THIS FIELD FOR LEVELS 1-2>",
+  "passage": {
+    "id": "P1",
+    "title": "<PASSAGE TITLE>",
+    "paragraphs": [
+      { "id": "A", "sentences": [
+        { "id": "A1", "text": "<SENTENCE>" },
+        { "id": "A2", "text": "<SENTENCE>" }
+      ] },
+      { "id": "B", "sentences": [
+        { "id": "B1", "text": "<SENTENCE>" }
+      ] }
+    ]
+  },
+  "groups": [
+    {
+      "type": "<tfng | ynng>",
+      "instructions": "<STANDARD INSTRUCTIONS FOR THIS TYPE>",
+      "items": [
+        {
+          "id": "1",
+          "stem": "<STATEMENT>",
+          "answer": "<TRUE | FALSE | NOT GIVEN  or  YES | NO | NOT GIVEN>",
+          "evidence": ["<SENTENCE ID>"],
+          "subskill": "<SK-... FROM content/taxonomy.json>",
+          "option_errors": {
+            "<WRONG OPTION 1>": "<ERR-... FROM content/taxonomy.json>",
+            "<WRONG OPTION 2>": "<ERR-...>"
+          },
+          "hint": "<CONCEPTUAL HINT: NAMES THE CHECK, NOT THE ANSWER OR THE SENTENCE (REQUIRED AT LEVEL 1)>",
+          "explain": {
+            "logic": "<WHY THE ANSWER IS CORRECT>",
+            "evidence_note": "<HOW THE EVIDENCE SUPPORTS IT>",
+            "paraphrase": [["<STEM WORDS>", "<TEXT WORDS>"]]
+          },
+          "transfer_to": "<SLUG#ITEM-ID OF A TRANSFER-POOL LEVEL 1 ITEM, OR null>"
+        }
+      ]
+    },
+    {
+      "type": "headings",
+      "instructions": "<STANDARD INSTRUCTIONS FOR HEADINGS>",
+      "headings": [
+        { "id": "i", "text": "<HEADING>" },
+        { "id": "ii", "text": "<HEADING>" },
+        { "id": "iii", "text": "<HEADING>" }
+      ],
+      "items": [
+        {
+          "id": "2",
+          "paragraph": "B",
+          "answer": "<HEADING ID>",
+          "evidence": ["<TOPIC OR CLOSING SENTENCE ID IN PARAGRAPH B>"],
+          "subskill": "<SK-MAIN | SK-DETAIL | SK-STRUCT | SK-ABSTR>",
+          "option_errors": {
+            "<TRAP HEADING ID>": "<ERR-NAV-SKIM | ERR-HDG-...>",
+            "default": "<ERR-HDG-...>"
+          },
+          "hint": "<CONCEPTUAL HINT>",
+          "explain": { "logic": "<PARAGRAPH STRUCTURE: OPENING, SUPPORT, CLOSING>" },
+          "transfer_to": null
+        }
+      ]
+    }
+  ]
+}

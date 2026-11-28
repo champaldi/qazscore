@@ -1,0 +1,111 @@
+{
+  "schema": "qazscore.reading/1",
+  "slug": "qa-fixture-l2-ynng",
+  "level": 2,
+  "pool": "main",
+  "title": "QA fixture: Level 2 YNNG",
+  "domain": "history-of-science",
+  "rights": {
+    "kind": "original",
+    "author": "QA fixture"
+  },
+  "passage": {
+    "id": "P1",
+    "title": "QA passage three",
+    "paragraphs": [
+      {
+        "id": "A",
+        "sentences": [
+          {
+            "id": "A1",
+            "text": "QA sentence A1."
+          },
+          {
+            "id": "A2",
+            "text": "QA sentence A2."
+          },
+          {
+            "id": "A3",
+            "text": "QA sentence A3."
+          },
+          {
+            "id": "A4",
+            "text": "QA sentence A4."
+          }
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "type": "ynng",
+      "instructions": "QA instructions YNNG.",
+      "items": [
+        {
+          "id": "1",
+          "stem": "QA writer claim 1.",
+          "answer": "YES",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-STANCE",
+          "option_errors": {
+            "NO": "ERR-STN-HEDG",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 1."
+          }
+        },
+        {
+          "id": "2",
+          "stem": "QA writer claim 2.",
+          "answer": "NO",
+          "evidence": [
+            "A2"
+          ],
+          "subskill": "SK-STANCE",
+          "option_errors": {
+            "YES": "ERR-STN-SRC",
+            "NOT GIVEN": "ERR-LOG-NGF"
+          },
+          "explain": {
+            "logic": "QA logic 2."
+          }
+        },
+        {
+          "id": "3",
+          "stem": "QA writer claim 3.",
+          "answer": "NOT GIVEN",
+          "evidence": [
+            "A3"
+          ],
+          "subskill": "SK-STANCE",
+          "option_errors": {
+            "YES": "ERR-LOG-INFR",
+            "NO": "ERR-LOG-FNG"
+          },
+          "explain": {
+            "logic": "QA logic 3."
+          }
+        },
+        {
+          "id": "4",
+          "stem": "QA writer claim 4.",
+          "answer": "YES",
+          "evidence": [
+            "A4"
+          ],
+          "subskill": "SK-STANCE",
+          "option_errors": {
+            "NO": "ERR-STN-SRC",
+            "NOT GIVEN": "ERR-SEM-MISS"
+          },
+          "explain": {
+            "logic": "QA logic 4."
+          }
+        }
+      ]
+    }
+  ]
+}

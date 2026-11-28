@@ -1,0 +1,52 @@
+{
+  "version": "2026-11-29",
+  "status": "Provisional working taxonomy for the closed beta, approved 2026-11-29. Not validated. Error codes describe authored distractor traps, not confirmed diagnoses of a student.",
+  "types": {
+    "tfng": { "options": ["TRUE", "FALSE", "NOT GIVEN"] },
+    "ynng": { "options": ["YES", "NO", "NOT GIVEN"] },
+    "headings": { "options": "heading ids of the group" }
+  },
+  "levels": {
+    "1": { "name": "Guided Training", "items": [1, 3], "duration_min": 180, "hint_required": true },
+    "2": { "name": "Independent Practice", "items": [4, 6], "duration_min": 180, "hint_required": false },
+    "3": { "name": "Reading Practice Test", "items": [12, 14], "duration_min": 20, "hint_required": false }
+  },
+  "evidence": {
+    "student_select_max": 2,
+    "key_ids_min": 1,
+    "key_ids_max": 3,
+    "note": "student_select_max limits what a student may select (enforced later by the database). key_ids_min/max limit the accepted evidence sentence ids an author lists in the answer key. They are separate rules."
+  },
+  "domains": ["natural-sciences", "social-sciences", "history-of-science", "environmental-technology"],
+  "subskills": {
+    "SK-LOC": { "name": "Locating the relevant text", "types": ["tfng", "ynng"] },
+    "SK-PARA": { "name": "Recognising paraphrase", "types": ["tfng", "ynng"] },
+    "SK-SCOPE": { "name": "Checking scope and qualifiers", "types": ["tfng", "ynng"] },
+    "SK-REL": { "name": "Checking relationships", "types": ["tfng", "ynng"] },
+    "SK-CONTRA": { "name": "Detecting contradiction", "types": ["tfng", "ynng"] },
+    "SK-SILENCE": { "name": "Judging absence", "types": ["tfng", "ynng"] },
+    "SK-STANCE": { "name": "Identifying the writer's view", "types": ["ynng"] },
+    "SK-MAIN": { "name": "Finding the controlling idea", "types": ["headings"] },
+    "SK-DETAIL": { "name": "Separating main idea from detail", "types": ["headings"] },
+    "SK-STRUCT": { "name": "Using paragraph structure", "types": ["headings"] },
+    "SK-ABSTR": { "name": "Matching abstract wording", "types": ["headings"] }
+  },
+  "errors": {
+    "ERR-SEM-PARA": { "name": "Word-spotting", "types": ["tfng", "ynng"], "student": { "ru": "Совпали слова, но не смысл", "en": "Same words, different meaning" } },
+    "ERR-SEM-MISS": { "name": "Paraphrase missed", "types": ["tfng", "ynng"], "student": { "ru": "Та же мысль другими словами", "en": "Same idea in other words" } },
+    "ERR-SEM-SCOP": { "name": "Qualifier or scope overlooked", "types": ["tfng", "ynng"], "student": { "ru": "Слова-ограничители (all, some, mainly)", "en": "Small words that change the meaning" } },
+    "ERR-SEM-REL": { "name": "Relationship misread", "types": ["tfng", "ynng"], "student": { "ru": "Причина, сравнение или порядок", "en": "Cause, comparison or order" } },
+    "ERR-SEM-NEG": { "name": "Negation or contrast missed", "types": ["tfng", "ynng"], "student": { "ru": "Отрицание или противопоставление", "en": "A \"not\" or \"however\" you missed" } },
+    "ERR-LOG-FNG": { "name": "Silence read as contradiction", "types": ["tfng", "ynng"], "student": { "ru": "FALSE или NOT GIVEN", "en": "False vs Not Given" } },
+    "ERR-LOG-NGF": { "name": "Contradiction read as silence", "types": ["tfng", "ynng"], "student": { "ru": "NOT GIVEN или FALSE", "en": "Not Given vs False" } },
+    "ERR-LOG-INFR": { "name": "Over-inference", "types": ["tfng", "ynng"], "student": { "ru": "Только то, что сказано в тексте", "en": "Only what the passage says" } },
+    "ERR-STN-SRC": { "name": "View attributed to the wrong source", "types": ["ynng"], "student": { "ru": "Чьё это мнение?", "en": "Whose opinion is it?" } },
+    "ERR-STN-HEDG": { "name": "Hedging misread", "types": ["ynng"], "student": { "ru": "Насколько автор уверен", "en": "How sure is the writer?" } },
+    "ERR-NAV-SKIM": { "name": "Detail taken for main idea", "types": ["headings"], "student": { "ru": "Главная мысль, а не пример", "en": "Focus on the main idea" } },
+    "ERR-HDG-WORD": { "name": "Heading word-match", "types": ["headings"], "student": { "ru": "Совпадение слова — ещё не ответ", "en": "A matching word is not enough" } },
+    "ERR-HDG-PART": { "name": "Partial coverage", "types": ["headings"], "student": { "ru": "Заголовок для всего абзаца", "en": "A heading for the whole paragraph" } },
+    "ERR-HDG-ADJ": { "name": "Neighbouring paragraph", "types": ["headings"], "student": { "ru": "Это соседний абзац", "en": "That fits the next paragraph" } },
+    "ERR-HDG-SCOP": { "name": "Too broad or too narrow", "types": ["headings"], "student": { "ru": "Слишком широко или узко", "en": "Too wide or too narrow" } },
+    "ERR-UNCL": { "name": "Unclassified", "types": ["tfng", "ynng", "headings"], "student": null }
+  }
+}

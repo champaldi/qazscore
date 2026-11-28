@@ -1,0 +1,100 @@
+{
+  "schema": "qazscore.reading/1",
+  "slug": "qa-fixture-l1-tfng",
+  "level": 1,
+  "pool": "main",
+  "title": "QA fixture: Level 1 TFNG",
+  "domain": "natural-sciences",
+  "rights": {
+    "kind": "original",
+    "author": "QA fixture"
+  },
+  "passage": {
+    "id": "P1",
+    "title": "QA passage one",
+    "paragraphs": [
+      {
+        "id": "A",
+        "sentences": [
+          {
+            "id": "A1",
+            "text": "QA sentence A1."
+          },
+          {
+            "id": "A2",
+            "text": "QA sentence with an apostrophe: it's here and 'quoted'."
+          },
+          {
+            "id": "A3",
+            "text": "QA sentence A3."
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "sentences": [
+          {
+            "id": "B1",
+            "text": "QA sentence B1."
+          },
+          {
+            "id": "B2",
+            "text": "QA sentence B2."
+          }
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "type": "tfng",
+      "instructions": "QA instructions TFNG.",
+      "items": [
+        {
+          "id": "1",
+          "stem": "QA statement 1.",
+          "answer": "FALSE",
+          "evidence": [
+            "A2"
+          ],
+          "subskill": "SK-SCOPE",
+          "option_errors": {
+            "TRUE": "ERR-SEM-SCOP",
+            "NOT GIVEN": "ERR-LOG-NGF"
+          },
+          "hint": "QA hint: compare the qualifier in the statement and the passage.",
+          "explain": {
+            "logic": "QA logic 1.",
+            "evidence_note": "QA note.",
+            "paraphrase": [
+              [
+                "QA stem words",
+                "QA text words"
+              ]
+            ]
+          },
+          "transfer_to": "qa-fixture-l1-transfer#1"
+        },
+        {
+          "id": "2",
+          "stem": "QA statement 2.",
+          "answer": "NOT GIVEN",
+          "evidence": [
+            "B1",
+            "B2"
+          ],
+          "subskill": "SK-SILENCE",
+          "option_errors": {
+            "TRUE": "ERR-LOG-INFR",
+            "FALSE": "ERR-LOG-FNG"
+          },
+          "hint": "QA hint: check whether the passage mentions this at all.",
+          "transfer_to": null,
+          "explain": {
+            "logic": "QA logic 2."
+          }
+        }
+      ]
+    }
+  ]
+}

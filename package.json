@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:db": "node --test supabase/tests/security.test.mjs",
-    "test:app": "node --test src/guard.test.mjs"
+    "test:app": "node --test src/guard.test.mjs",
+    "test:content": "node --test scripts/load-reading.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

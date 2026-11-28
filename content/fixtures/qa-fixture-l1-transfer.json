@@ -1,0 +1,56 @@
+{
+  "schema": "qazscore.reading/1",
+  "slug": "qa-fixture-l1-transfer",
+  "level": 1,
+  "pool": "transfer",
+  "title": "QA fixture: Level 1 transfer item",
+  "domain": "social-sciences",
+  "rights": {
+    "kind": "original",
+    "author": "QA fixture"
+  },
+  "passage": {
+    "id": "P1",
+    "title": "QA passage two",
+    "paragraphs": [
+      {
+        "id": "A",
+        "sentences": [
+          {
+            "id": "A1",
+            "text": "QA sentence A1."
+          },
+          {
+            "id": "A2",
+            "text": "QA sentence A2."
+          }
+        ]
+      }
+    ]
+  },
+  "groups": [
+    {
+      "type": "tfng",
+      "instructions": "QA instructions TFNG.",
+      "items": [
+        {
+          "id": "1",
+          "stem": "QA statement 1.",
+          "answer": "FALSE",
+          "evidence": [
+            "A1"
+          ],
+          "subskill": "SK-SCOPE",
+          "option_errors": {
+            "TRUE": "ERR-SEM-SCOP",
+            "NOT GIVEN": "ERR-LOG-NGF"
+          },
+          "hint": "QA hint: look at the limiting word.",
+          "explain": {
+            "logic": "QA logic 1."
+          }
+        }
+      ]
+    }
+  ]
+}
