@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Mirrors public/_redirects (`/app/*  /app/index.html  200`) for the dev and preview servers.
+// Mirrors public/_redirects (`/app/*  /app/  200`; Cloudflare rejects `/app/index.html` as a loop) for the dev and preview servers.
 function appSpaFallback(): Plugin {
   const rewrite = (req: { url?: string }) => {
     const path = (req.url ?? "").split("?")[0];
