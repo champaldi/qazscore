@@ -4,7 +4,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://mhfbmwgrskloybmowqyw.supabase.co wss://mhfbmwgrskloybmowqyw.supabase.co; media-src 'self' https://mhfbmwgrskloybmowqyw.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://mhfbmwgrskloybmowqyw.supabase.co wss://mhfbmwgrskloybmowqyw.supabase.co; media-src 'self' https://mhfbmwgrskloybmowqyw.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /app/*
   X-Robots-Tag: noindex, nofollow
