@@ -1,0 +1,55 @@
+// MOCKED auth state only: these tests feed hand-made auth states into the route guard.
+// They do not talk to Supabase and prove nothing about real sign-in on the hosted project.
+//   npm run test:app
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isPrivilegedKey, loginErrorMessage, resolveRoute } from "./guard.ts";
+
+const loading = { kind: "loading" };
+const out = { kind: "signed_out" };
+const active = { kind: "signed_in", active: true };
+const inactive = { kind: "signed_in", active: false };
+
+test("nothing is decided while the session or profile is loading", () => {
+  for (const p of ["/app/", "/app/login", "/app/reading", "/app/nope"]) assert.deepEqual(resolveRoute(p, loading), { screen: "loading" });
+});
+
+test("signed-out visitors are sent to login from every private route", () => {
+  for (const p of ["/app", "/app/", "/app/reading", "/app/listening/"]) assert.deepEqual(resolveRoute(p, out), { redirect: "/app/login" });
+  assert.deepEqual(resolveRoute("/app/login", out), { screen: "login" });
+});
+
+test("active students reach the dashboard and both sections; login bounces them home", () => {
+  assert.deepEqual(resolveRoute("/app", active), { screen: "dashboard" });
+  assert.deepEqual(resolveRoute("/app/", active), { screen: "dashboard" });
+  assert.deepEqual(resolveRoute("/app/reading", active), { screen: "reading" });
+  assert.deepEqual(resolveRoute("/app/listening/", active), { screen: "listening" });
+  assert.deepEqual(resolveRoute("/app/login", active), { redirect: "/app/" });
+});
+
+test("pending, suspended or expired accounts see the blocked screen, never content", () => {
+  for (const p of ["/app/", "/app/reading", "/app/listening"]) assert.deepEqual(resolveRoute(p, inactive), { screen: "blocked" });
+  assert.deepEqual(resolveRoute("/app/login", inactive), { redirect: "/app/" });
+});
+
+test("unknown paths go to the dashboard route, which then applies the guard", () => {
+  assert.deepEqual(resolveRoute("/app/admin", active), { redirect: "/app/" });
+  assert.deepEqual(resolveRoute("/app/admin", out), { redirect: "/app/" });
+});
+
+test("privileged keys are recognised and refused; public keys are allowed", () => {
+  const jwt = (role) => `x.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
+  assert.equal(isPrivilegedKey(jwt("service_role")), true);
+  assert.equal(isPrivilegedKey("sb_secret_abc123"), true);
+  assert.equal(isPrivilegedKey(jwt("anon")), false);
+  assert.equal(isPrivilegedKey("sb_publishable_abc123"), false);
+  assert.equal(isPrivilegedKey("not-a-jwt"), false);
+});
+
+test("login errors map to clear Russian messages", () => {
+  assert.equal(loginErrorMessage({ code: "invalid_credentials", status: 400 }), "Неверный email или пароль.");
+  assert.match(loginErrorMessage({ status: 429 }), /Слишком много попыток/);
+  assert.match(loginErrorMessage({ code: "email_provider_disabled", status: 422 }), /Вход по email сейчас отключён/); // seen on the hosted project
+  assert.match(loginErrorMessage({ name: "AuthRetryableFetchError", status: 0 }), /Нет связи/);
+  assert.match(loginErrorMessage({ code: "unexpected_failure", status: 500 }), /Не удалось войти/);
+});

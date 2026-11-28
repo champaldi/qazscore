@@ -1788,3 +1788,261 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Beta update: nav, language switch, forms, accessibility, mobile fixes
+   (kept last so these rules win the cascade)
+   ========================================================================== */
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-warm);
+  outline-offset: 2px;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-logo {
+  min-height: 44px;
+}
+
+.nav-links a {
+  display: inline-block;
+  padding: 12px 4px;
+}
+
+.nav-actions .btn-sm {
+  min-height: 36px;
+}
+
+.nav-actions .lang-toggle {
+  padding: 2px;
+}
+
+.lang-btn {
+  min-height: 36px;
+  min-width: 40px;
+}
+
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  padding: 0 11px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.nav-toggle span {
+  display: block;
+  height: 2px;
+  background: var(--text-primary);
+  border-radius: 2px;
+}
+
+.beta-form {
+  max-width: 680px;
+  margin: 0 auto;
+  gap: 20px;
+}
+
+.form-note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.bento-soon {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-warm);
+}
+
+.guides-list {
+  margin-top: 40px;
+}
+
+.faq-trigger {
+  min-height: 44px;
+}
+
+.btn-sm {
+  min-height: 36px;
+}
+
+@media (max-width: 900px) {
+  .instruments-grid,
+  .calc-card,
+  .bento-grid,
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .nav {
+    padding: 0 16px;
+    gap: 8px;
+  }
+
+  .nav-cta {
+    display: none;
+  }
+
+  .nav-toggle {
+    display: flex;
+  }
+
+  .nav-links {
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 16px 16px;
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+
+  .nav-links a {
+    display: block;
+    padding: 14px 4px;
+    font-size: 16px;
+  }
+
+  .hero-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .calc-card {
+    padding: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Longer, descriptive hero headline */
+.hero-title {
+  font-size: clamp(34px, 5.6vw, 64px);
+  max-width: 900px;
+  line-height: 1.08;
+}
+
+.author-line {
+  margin-top: 28px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 560px;
+}
+
+.author-line a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.author-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  max-width: 860px;
+  margin: 0 auto 24px;
+}
+
+.trf-card {
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.trf-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.trf-card figcaption {
+  padding: 12px 4px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 680px) {
+  .author-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.author-eyebrow {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.trf-card a {
+  display: block;
+  position: relative;
+  aspect-ratio: 910 / 1000;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.trf-card a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff);
+  pointer-events: none;
+}

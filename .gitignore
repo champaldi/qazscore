@@ -4,6 +4,7 @@ node_modules/
 # Environment & Secrets
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 secrets/
@@ -18,3 +19,7 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI tooling (per-developer config and installed skills)
+.claude/
+skills-lock.json

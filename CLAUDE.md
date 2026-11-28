@@ -1,64 +1,47 @@
 # CLAUDE.md — QazScore Project Context
 
+## Product
+Free beta for **IELTS Listening & Reading only** (owner does not coach Writing/Speaking). Audience: first-time test takers, UI in **RU / KZ**. Content: guides, lifehacks, partial + full practice (practice engine not built yet).
+
 ## Tech Stack & Folder Structure
-- **Stack**: Pure static HTML5, CSS3 (custom properties, CSS Grid/Flexbox, `IntersectionObserver`), and vanilla ES6+ JavaScript. Zero build tools, zero npm dependencies, zero external image/CDN dependencies.
+- **Stack**: Vite 8 + React 19 + TypeScript (platform shell, Phase 1 placeholder) and the original vanilla landing (HTML/CSS/JS, no framework). Vite multi-page build: `index.html` = landing, `app/index.html` = React SPA. Target backend (not built yet): Supabase Free + Cloudflare Pages Free. The approved plan lives in `~/.claude/plans/` (phases 1-6, one phase at a time, wait for approval between phases).
 - **Files**:
-  - `index.html` — Semantic single-page application containing all sections and `#diagnosticModal`.
-  - `styles.css` — Design tokens (`:root`), responsive layout rules (`900px` and `680px` breakpoints), and component styles.
-  - `script.js` — Scroll reveal, bilingual `#instruments` (`EN`/`RU`), official IELTS conversion tables, booking configurator, `localStorage` persistence, `.ics` generator, FAQ accordion, and 5-question Mini-Diagnostic modal.
-  - `README.md` — Setup and run instructions.
-  - `.gitignore` — Excludes `.env`, secrets, `node_modules`, and OS/editor artifacts.
+  - `index.html` - landing page (single page): `#overview`, `#author`, `#instruments`, `#guides`, `#modules`, `#how-it-works`, `#join`, `#faq`, `#diagnosticModal`. Byte-identical to the build output.
+  - `public/` - served as-is: `styles.css` (design tokens + components; keep overrides in the last "Beta update" block), `script.js` (landing logic), `i18n.js` (`window.I18N`, `ru`/`kz`, KZ is a draft needing native review), `proof/` (redacted score reports), `_redirects` (`/app/*  /app/index.html  200`).
+  - `app/index.html` + `src/` - React SPA (Phase 3): `App.tsx` (auth state, History API routing, login / blocked / dashboard / Reading + Listening placeholders), `guard.ts` (pure route guard, key check, login errors; tested by `guard.test.mjs`), `supabase.ts` (client from `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` in `.env.local`, refuses service_role/secret keys), `app.css`. Login only: sign-ups are disabled, users are created in the Supabase dashboard. Loads the landing's `/styles.css` for shared tokens.
+  - `vite.config.ts` - MPA inputs + dev/preview fallback for `/app/*` deep links.
+  - `supabase/` - Phase 2 backend: `migrations/` (schema, band seed, functions, RLS/grants/storage, 05 audit fixes; never edit an applied migration, add a new one), `tests/` (PGlite security tests, hosted smoke SQL), `README.md` (hosted setup, admin commands, RPC contract). Students write attempts only through RPCs; `test_keys` and `band_tables` are unreachable except via SECURITY DEFINER functions. Regenerate the band seed with `node scripts/gen-band-seed.mjs` after changing tables in `public/script.js`.
 
-## Key Components (`index.html`)
-1. `#overview` — Hero with `Book a Diagnostic`, `2-Min Mini Diagnostic` (`#openDiagnosticBtn`), and glass Band `8.5` telemetry card.
-2. `#modules` — 4-skill Bento grid (`Writing`, `Speaking`, `Reading`, dark `Listening` card).
-3. `#how-it-works` — 3-step flow (`01 Baseline Diagnostic`, `02 Adaptive Practice`, `03 Calibrated Feedback`).
-4. `#instruments` — 3-card launcher (`#panelOverall`, `#panelListening`, `#panelReading`) with `EN` / `RU` language toggle (`.lang-btn`).
-5. `#coaches` — 3-column faculty cards (`Dr. Eleanor Vance`, `Marcus Holloway`, `Sophia Lin`) with SVG/initials avatars.
-6. `#methodology` — Dark Deep Forest metrics section (`94%`, `1.5+`, `24h`).
-7. `#results` — 3 student testimonial cards with before/after band delta badges (`5.5 → 7.0`, `6.0 → 7.5`, `6.5 → 8.0`).
-8. `#plans` — 3-tier pricing (`Sprint $190`, `Standard $420`, `Intensive $760`) synced via `.select-plan-btn`.
-9. `#book` — Booking configurator (`#bookingForm`), sticky summary (`.booking-summary`), confirmation card (`#bookingConfirmation`) with `.ics` download (`#downloadIcsBtn`), and `#savedReservations`.
-10. `#faq` — 4-item single-open accordion (`.faq-trigger`).
-11. `#diagnosticModal` — 5-question Academic/Grammar baseline check that populates `#notes` in `#book`.
+## i18n conventions
+- Text: `data-i18n="key"`; placeholder: `data-i18n-ph`; aria-label: `data-i18n-label`; meta content: `data-i18n-content`. Russian text stays in the HTML as fallback.
+- Dynamic strings use `fmt(key, {vars})` with `{name}` placeholders. Language persists in `localStorage` (`qazscore_lang`); `<html lang>` is `ru`/`kk`; default RU, KZ if browser is kk.
+- Add every new key to both dictionaries (`public/i18n.js`).
 
-## Architectural Decisions & Conventions
-- **Color Theme ("Alabaster, Deep Forest & Warm Ochre")**:
-  - `--bg-page: #faf8f4` (Alabaster)
-  - `--bg-alt: #f1ede4` (Warm Linen)
-  - `--bg-dark: #0b2920` / `--bg-card-dark: #12362b` (Deep Forest)
-  - `--accent: #0f3d2e` / `--accent-hover: #165440` (Primary Forest)
-  - `--accent-warm: #c86d3b` (Warm Ochre)
-  - `--text-primary: #181a18` / `--text-secondary: #5c615d`
-  - **Rule**: Keep `[hidden] { display: none !important; }` in `styles.css` so grid/flex containers respect the HTML `hidden` attribute.
-- **State Management**:
-  - All state lives in `script.js` closures (`currentLang`, `readingMode`, `selectedPlanName`, `selectedPlanPrice`, `lastConfirmedBooking`).
-  - Reservations persist client-side in `localStorage` under `qazscore_bookings` with `QAZ-` reference IDs.
-  - Bilingual `i18n` dictionary currently covers `#instruments` (`data-i18n` attributes).
-- **IELTS Math**:
-  - Overall Band uses official half-band rounding: `Math.round(avg * 2) / 2`.
-  - Listening & Reading (Academic vs. General Training) use explicit 40-question threshold lookup tables (`LISTENING_TABLE`, `READING_ACADEMIC_TABLE`, `READING_GENERAL_TABLE`).
+## Color Theme ("Alabaster, Deep Forest & Warm Ochre")
+`--bg-page #faf8f4`, `--bg-alt #f1ede4`, `--bg-dark #0b2920`, `--accent #0f3d2e`, `--accent-warm #c86d3b`, `--text-primary #181a18`, `--text-secondary #5c615d`.
+Keep `[hidden] { display: none !important; }` in `styles.css`.
 
-## Current State & Prioritized Next Steps (TODO)
-- **Implemented**: Full static pilot site, bilingual `#instruments` (`EN`/`RU`), 5-question Mini-Diagnostic modal, `localStorage` booking persistence, `.ics` export, FAQ accordion, and editorial color theme.
-- **Next Steps**:
-  1. **Site-Wide Localization (`EN` / `RU` / `KZ`)**: Extend `data-i18n` beyond `#instruments` to cover the entire page and add Kazakh (`KZ`) support.
-  2. **Backend / Webhook Integration**: Replace `localStorage`-only booking submission with a real API endpoint (e.g., Supabase, Formspree, or FastAPI/Express) + automated email/WhatsApp/Telegram notifications.
-  3. **Real Audio & Reading Practice Modules**: Expand `#modules` into interactive timed mini-tests (e.g., audio player with disabled seek for Listening).
-  4. **Accessibility & E2E Tests**: Add Playwright tests for booking validation, `.ics` download, calculator rounding, and keyboard/modal focus trapping.
+## State & Data
+- Closure state in `script.js` (`currentLang`, `readingMode`, `lastSignup`).
+- Beta signup posts JSON to `BETA_ENDPOINT` (top of `script.js`). **Empty = saved only in localStorage (`qazscore_beta`) on the tester's device; owner receives nothing.** Set it before sharing the link.
+- IELTS math: overall band = `Math.round(avg * 2) / 2`; Listening/Reading use `LISTENING_TABLE`, `READING_ACADEMIC_TABLE`, `READING_GENERAL_TABLE`.
+
+## Content / legal
+Do not host Cambridge or leaked exam material publicly. Practice engine should read tests from JSON files containing content the owner has rights to.
+
+## Next Steps
+1. Practice engine (`practice.html`, `tests/*.json`): timed Reading + Listening (no audio seek), partial/full, scoring via the tables above.
+2. Backend (Supabase): accounts, attempts, feedback; set `BETA_ENDPOINT` or replace it.
+3. Native review of KZ/RU copy; add `og:image` + absolute URLs after deploy.
+4. Playwright tests (signup validation, language switch, calculator rounding, modal focus).
+5. Deploy to a public static host (Netlify / Vercel / GitHub Pages).
 
 ## CLI Commands
-- **Dev Server**:
-  ```bash
-  python -m http.server 4173
-  ```
-- **Build**: None required (static HTML/CSS/JS).
-- **Syntax / Lint Check**:
-  ```bash
-  node --check script.js
-  ```
-- **Smoke Test**:
-  Start the server and verify HTTP 200 for `/`, `/styles.css`, and `/script.js`:
-  ```bash
-  curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4173/
-  ```
+- Install: `npm install`; dev server: `npm run dev`; production build: `npm run build` (typecheck + `dist/`); serve the build: `npm run preview`.
+- App env: copy `.env.example` to `.env.local` (anon/publishable key only). App tests (mocked auth, no network): `npm run test:app`.
+- JS checks: `node --check public/script.js && node --check public/i18n.js`; types: `npm run typecheck`; database tests: `npm run test:db`.
+
+## Token & Model Optimization
+- **Model Routing**: Use Haiku subagents for code search (`Grep`/`Glob`), reading large sections, and syntax checks. Switch to planning mode (Opus) only for architectural TODO items (e.g. adding a new language or the backend/webhook integration). Stay on Sonnet for targeted layout and JS edits.
+- **Targeted File Reading**: `index.html`, `styles.css` and `script.js` are monolithic, so do not read them in full unless necessary. First locate the selector, section ID or function with `Grep`, then read only that range (`offset`/`limit`).
+- **Fast Verification**: Do not run heavy checks or start a background server unless it is truly needed. `node --check script.js` is enough for JS (add `i18n.js` when it changed).
