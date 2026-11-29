@@ -6,6 +6,7 @@ import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { PGlite } from "@electric-sql/pglite";
 
 const root = join(import.meta.dirname, "..");
@@ -127,7 +128,7 @@ test("authenticated can execute exactly the intended public functions and nothin
   const r = await rows({}, `select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname in ('public','private') and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
   assert.deepEqual(r.map((x) => x.fn), [
-    "public.get_attempt_review", "public.is_active", "public.is_admin",
+    "public.check_item", "public.get_attempt_review", "public.is_active", "public.is_admin",
     "public.save_draft", "public.start_attempt", "public.submit_attempt", "public.update_my_profile",
   ]);
 });
@@ -149,7 +150,7 @@ test("band_tables seed matches the landing page tables for every raw score", asy
 // ---- anonymous visitors ----------------------------------------------------------------------
 
 test("anon cannot read any table", async () => {
-  for (const t of ["profiles", "tests", "test_keys", "audio_assets", "band_tables", "attempts", "feedback", "beta_requests"]) {
+  for (const t of ["profiles", "tests", "test_keys", "audio_assets", "band_tables", "attempts", "feedback", "beta_requests", "item_responses"]) {
     await fails(run(ANON, `select * from public.${t}`), { code: "42501" });
   }
 });
@@ -275,13 +276,13 @@ test("attempts are private to their owner", async () => {
   assert.equal((await rows(as("alice"), "select * from public.attempts")).length, 1);
   assert.equal((await rows(as("bob"), "select * from public.attempts")).length, 0);
   assert.equal((await rows(as("admin"), "select * from public.attempts")).length, 1);
-  await fails(run(as("bob"), "select public.save_draft($1, '{}'::jsonb, 1)", [attemptA]), { code: "P0002", message: "attempt_not_found" });
-  await fails(run(as("bob"), "select public.submit_attempt($1, '{}'::jsonb)", [attemptA]), { code: "P0002", message: "attempt_not_found" });
+  await fails(run(as("bob"), "select public.save_draft($1, '{}'::jsonb, '{}'::jsonb, 1)", [attemptA]), { code: "P0002", message: "attempt_not_found" });
+  await fails(run(as("bob"), "select public.submit_attempt($1, '{}'::jsonb, '{}'::jsonb)", [attemptA]), { code: "P0002", message: "attempt_not_found" });
   await fails(run(as("bob"), "select public.get_attempt_review($1)", [attemptA]), { code: "P0002", message: "attempt_not_found" });
 });
 
 test("save_draft: versioning, conflicts and input validation", async () => {
-  const save = (ans, v, who = "alice") => rows(as(who), "select public.save_draft($1, $2::jsonb, $3) as r", [attemptA, JSON.stringify(ans), v]);
+  const save = (ans, v, who = "alice") => rows(as(who), "select public.save_draft($1, $2::jsonb, '{}'::jsonb, $3) as r", [attemptA, JSON.stringify(ans), v]);
   assert.equal((await save({ 1: "ans1" }, 1))[0].r.version, 2);
   assert.equal((await save({ 1: "ans1", 2: "ans2" }, 2))[0].r.version, 3);
   await fails(save({ 1: "x" }, 2), { code: "40001", message: "version_conflict" }); // stale tab
@@ -290,21 +291,21 @@ test("save_draft: versioning, conflicts and input validation", async () => {
   await fails(save({ 1: 5 }, 3), { code: "22023" }); // non-string value
   await fails(save({ 1: null }, 3), { code: "22023" });
   await fails(save({ 1: "x".repeat(201) }, 3), { code: "22023" });
-  await fails(rows(as("alice"), "select public.save_draft($1, '[]'::jsonb, 3)", [attemptA]), { code: "22023" });
-  await fails(rows(as("alice"), "select public.save_draft($1, $2::jsonb, 3)", [attemptA, JSON.stringify({ 1: "x".repeat(25000) })]), { code: "22023", message: "answers_too_large" });
+  await fails(rows(as("alice"), "select public.save_draft($1, '[]'::jsonb, '{}'::jsonb, 3)", [attemptA]), { code: "22023" });
+  await fails(rows(as("alice"), "select public.save_draft($1, $2::jsonb, '{}'::jsonb, 3)", [attemptA, JSON.stringify({ 1: "x".repeat(25000) })]), { code: "22023", message: "answers_too_large" });
   const [{ answers, version }] = await rows({}, "select answers, version from public.attempts where id=$1", [attemptA]);
   assert.deepEqual(answers, { 1: "ans1", 2: "ans2" });
   assert.equal(version, 3);
 });
 
 test("save_draft is rejected after the deadline and for inactive users", async () => {
-  await fails(run(as("suspended"), "select public.save_draft($1, '{}'::jsonb, 3)", [attemptA]), { code: "42501" });
+  await fails(run(as("suspended"), "select public.save_draft($1, '{}'::jsonb, '{}'::jsonb, 3)", [attemptA]), { code: "42501" });
   await db.query("update public.attempts set deadline_at = now() - interval '1 second' where id=$1", [attemptA]);
-  await fails(run(as("alice"), "select public.save_draft($1, '{}'::jsonb, 3)", [attemptA]), { code: "55000", message: "deadline_passed" });
+  await fails(run(as("alice"), "select public.save_draft($1, '{}'::jsonb, '{}'::jsonb, 3)", [attemptA]), { code: "55000", message: "deadline_passed" });
 });
 
 test("late submit scores the last saved draft and closes the attempt as expired", async () => {
-  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb) as r", [attemptA, JSON.stringify(answers40(40))]);
+  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb, '{}'::jsonb) as r", [attemptA, JSON.stringify(answers40(40))]);
   assert.equal(r.status, "expired");
   assert.equal(r.raw, 2); // the draft had 2 correct answers; the late payload is ignored
   assert.equal(r.total, 40);
@@ -317,7 +318,7 @@ test("submit scores with normalisation and alternatives, and is idempotent", asy
   attemptB = s.attempt_id;
   await fails(run(as("alice"), "select public.get_attempt_review($1)", [attemptB]), { code: "55000", message: "attempt_not_closed" }); // no key leak while open
   const given = { 1: "  TRUE ", 2: "Big   Red BUS", 3: "C" };
-  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb) as r", [attemptB, JSON.stringify(given)]);
+  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb, '{}'::jsonb) as r", [attemptB, JSON.stringify(given)]);
   assert.equal(r.status, "submitted");
   assert.equal(r.raw, 2);
   assert.equal(r.total, 3);
@@ -325,11 +326,11 @@ test("submit scores with normalisation and alternatives, and is idempotent", asy
   assert.deepEqual(r.review.map((q) => [q.id, q.correct]), [["1", true], ["2", true], ["3", false]]);
   assert.equal(r.answers_shown, false);
   assert.ok(r.review.every((q) => !("accepted" in q) && !("explanation" in q)), "submit must not reveal answers");
-  const [{ r: again }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb) as r", [attemptB, JSON.stringify({ 1: "False", 2: "no", 3: "B" })]);
+  const [{ r: again }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb, '{}'::jsonb) as r", [attemptB, JSON.stringify({ 1: "False", 2: "no", 3: "B" })]);
   assert.deepEqual(again, r); // second submit returns the stored result
   const [{ r: viaGet }] = await rows(as("alice"), "select public.get_attempt_review($1) as r", [attemptB]);
   assert.deepEqual(viaGet, r);
-  await fails(run(as("alice"), "select public.save_draft($1, '{}'::jsonb, 2)", [attemptB]), { code: "55000", message: "attempt_closed" });
+  await fails(run(as("alice"), "select public.save_draft($1, '{}'::jsonb, '{}'::jsonb, 2)", [attemptB]), { code: "55000", message: "attempt_closed" });
 });
 
 test("answers are revealed only by get_attempt_review, only when the test allows it", async () => {
@@ -342,7 +343,7 @@ test("answers are revealed only by get_attempt_review, only when the test allows
     assert.equal(full.answers_shown, true);
     assert.deepEqual(full.review[0].accepted, ["ans1"]);
     assert.equal(full.review[0].explanation, "because");
-    const [{ r: sub }] = await rows(as("alice"), "select public.submit_attempt($1, '{}'::jsonb) as r", [attemptB]);
+    const [{ r: sub }] = await rows(as("alice"), "select public.submit_attempt($1, '{}'::jsonb, '{}'::jsonb) as r", [attemptB]);
     assert.ok(sub.review.every((q) => !("accepted" in q)), "submit stays closed even when reveal is on");
     assert.equal((await rows(as("alice"), "select public.get_attempt_review($1) as r", [attemptB]))[0].r.review[2].accepted[0], "B");
   } finally {
@@ -365,14 +366,12 @@ test("full tests need exactly questions 1..40 with valid keys; part tests are un
     await fails(run(as("alice"), "select public.start_attempt($1)", [id]), { code: "P0002", message: "test_not_ready" });
   }
 
-  // a key broken after the start blocks submit and leaves the attempt open
+  // since 06 a key cannot be broken after the start: it is frozen once an attempt exists
   const id = "00000000-0000-0000-0000-0000000000c7";
   await db.query("insert into public.tests (id, slug, skill, module, mode, title, duration_min, question_count, published) values ($1, 'later-broken', 'reading', 'academic', 'full', 'x', 60, 40, true)", [id]);
   await db.query("insert into public.test_keys (test_id, answers) values ($1, $2)", [id, JSON.stringify(keys40())]);
-  const [{ r: s }] = await rows(as("alice"), "select public.start_attempt($1) as r", [id]);
-  await db.query("update public.test_keys set answers = answers - '40' where test_id = $1", [id]);
-  await fails(run(as("alice"), "select public.submit_attempt($1, '{}'::jsonb)", [s.attempt_id]), { code: "P0002", message: "test_not_ready" });
-  assert.equal((await rows({}, "select status from public.attempts where id=$1", [s.attempt_id]))[0].status, "in_progress");
+  await rows(as("alice"), "select public.start_attempt($1) as r", [id]);
+  await fails(db.query("update public.test_keys set answers = answers - '40' where test_id = $1", [id]), { code: "55000", message: "test_in_use" });
 
   // part test with an odd key still starts
   const part = "00000000-0000-0000-0000-0000000000c8";
@@ -383,7 +382,7 @@ test("full tests need exactly questions 1..40 with valid keys; part tests are un
 
 test("submit rejects invalid answers and leaves the attempt open", async () => {
   const [{ r: s }] = await rows(as("bob"), "select public.start_attempt($1) as r", [T.readPart]);
-  await fails(run(as("bob"), "select public.submit_attempt($1, '{\"9\":\"x\"}'::jsonb)", [s.attempt_id]), { code: "22023" });
+  await fails(run(as("bob"), "select public.submit_attempt($1, '{\"9\":\"x\"}'::jsonb, '{}'::jsonb)", [s.attempt_id]), { code: "22023" });
   assert.equal((await rows({}, "select status from public.attempts where id=$1", [s.attempt_id]))[0].status, "in_progress");
 });
 
@@ -396,7 +395,7 @@ test("band mapping: full tests use the right table and raw 0..40 edge cases", as
   for (const [testId, k, band] of cases) {
     await db.query("delete from public.attempts where user_id=$1 and test_id=$2", [U.bob, testId]);
     const [{ r: s }] = await rows(as("bob"), "select public.start_attempt($1) as r", [testId]);
-    const [{ r }] = await rows(as("bob"), "select public.submit_attempt($1, $2::jsonb) as r", [s.attempt_id, JSON.stringify(answers40(k))]);
+    const [{ r }] = await rows(as("bob"), "select public.submit_attempt($1, $2::jsonb, '{}'::jsonb) as r", [s.attempt_id, JSON.stringify(answers40(k))]);
     assert.equal(r.raw, k);
     assert.equal(Number(r.band), band, `test ${testId.slice(-2)} raw ${k}`);
   }
@@ -405,7 +404,7 @@ test("band mapping: full tests use the right table and raw 0..40 edge cases", as
 test("an open attempt past its deadline is expired by start_attempt and replaced", async () => {
   await db.query("delete from public.attempts where user_id=$1 and test_id=$2", [U.bob, T.readPart]);
   const [{ r: first }] = await rows(as("bob"), "select public.start_attempt($1) as r", [T.readPart]);
-  await rows(as("bob"), "select public.save_draft($1, '{\"1\":\"true\"}'::jsonb, 1)", [first.attempt_id]);
+  await rows(as("bob"), "select public.save_draft($1, '{\"1\":\"true\"}'::jsonb, '{}'::jsonb, 1)", [first.attempt_id]);
   await db.query("update public.attempts set deadline_at = now() - interval '1 minute' where id=$1", [first.attempt_id]);
   const [{ r: second }] = await rows(as("bob"), "select public.start_attempt($1) as r", [T.readPart]);
   assert.notEqual(second.attempt_id, first.attempt_id);
@@ -464,4 +463,215 @@ test("search_path tricks do not change what the functions read", async () => {
     return tx.query("select public.is_active() as a");
   });
   assert.equal(r[0].a, false); // pending user stays inactive although evil.profiles says 'active'
+});
+
+// ---- migration 06: Reading levels, evidence, item responses, Guided Training --------------------
+// Content comes from the real loader output for the QA fixtures (scripts/load-reading.mjs --fixtures).
+
+const S = {}; // slug -> test id
+const fx = (name) => S[`qa-run-${name}`];
+const check = (who, testId, item, answer, evidence, ms = null) =>
+  rows(as(who), "select public.check_item($1, $2, $3, $4::jsonb, $5) as r", [testId, item, answer, JSON.stringify(evidence), ms]).then(([x]) => x.r);
+const responses = (where, params) => rows({}, `select item_id, kind, try_no, answer, evidence, correct, evidence_ok, error_code, first_ever, elapsed_ms from public.item_responses where ${where} order by created_at, item_id`, params);
+
+test("06 load: the loader's fixture SQL runs on the migrated schema, and fixtures cannot be published", async () => {
+  const repo = join(root, "..");
+  const files = readdirSync(join(repo, "content", "fixtures")).map((f) => join("content", "fixtures", f));
+  const out = spawnSync(process.execPath, [join(repo, "scripts", "load-reading.mjs"), "--fixtures", ...files], { encoding: "utf8", cwd: repo });
+  assert.equal(out.status, 0, out.stderr);
+  await db.exec(out.stdout);
+  const loaded = await rows({}, "select slug, level, pool, published from public.tests where slug like 'qa-fixture-%' order by slug");
+  assert.deepEqual(loaded.map((r) => [r.slug, r.level, r.pool, r.published]), [
+    ["qa-fixture-l1-tfng", 1, "main", false], ["qa-fixture-l1-transfer", 1, "transfer", false],
+    ["qa-fixture-l2-ynng", 2, "main", false], ["qa-fixture-l3-practice", 3, "main", false],
+  ]);
+  await fails(db.query("update public.tests set published = true where slug = 'qa-fixture-l1-tfng'"), { code: "23514" });
+  await db.exec(out.stdout); // re-running an unused set updates it in place
+
+  // The same SQL under another slug prefix (transfer links included) can be published and served.
+  await db.exec(out.stdout.replaceAll("qa-fixture-", "qa-run-"));
+  await db.query("update public.tests set published = true where slug like 'qa-run-%'");
+  for (const r of await rows({}, "select slug, id from public.tests where slug like 'qa-run-%'")) S[r.slug] = r.id;
+  assert.equal(Object.keys(S).length, 4);
+  for (const id of Object.values(S)) assert.equal((await rows({}, "select private.key_ready($1) as ok", [id]))[0].ok, true);
+});
+
+test("06 item_responses: nobody writes directly; anon reaches nothing", async () => {
+  const insert = "insert into public.item_responses (user_id, test_id, item_id, kind, correct, first_ever) values ($1, $2, '1', 'guided', true, true)";
+  await fails(run(as("alice"), insert, [U.alice, fx("l1-tfng")]), { code: "42501" });
+  await fails(run(as("admin"), insert, [U.admin, fx("l1-tfng")]), { code: "42501" });
+  await fails(run(as("alice"), "update public.item_responses set correct = true"), { code: "42501" });
+  await fails(run(as("alice"), "delete from public.item_responses"), { code: "42501" });
+  await fails(run(ANON, "select public.check_item($1, '1', 'TRUE', '[\"A1\"]'::jsonb, null)", [fx("l1-tfng")]), { code: "42501" });
+});
+
+test("06 start_attempt: Level 1 and transfer-pool sets are refused, Level 2 returns its evidence", async () => {
+  await fails(run(as("alice"), "select public.start_attempt($1)", [fx("l1-tfng")]), { code: "22023", message: "use_check_item" });
+  await fails(run(as("alice"), "select public.start_attempt($1)", [fx("l1-transfer")]), { code: "22023", message: "use_check_item" });
+  const [{ r }] = await rows(as("alice"), "select public.start_attempt($1) as r", [fx("l2-ynng")]);
+  assert.deepEqual(r.evidence, {});
+  assert.equal(r.remaining_s, 180 * 60);
+});
+
+test("06 check_item: a wrong first try returns only the hint", async () => {
+  const r = await check("alice", fx("l1-tfng"), "1", "TRUE", ["A1"], 4200);
+  assert.deepEqual(Object.keys(r).sort(), ["correct", "done", "hint", "try"]);
+  assert.deepEqual([r.try, r.correct, r.done], [1, false, false]);
+  assert.match(r.hint, /qualifier/);
+  assert.ok(!/FALSE|A2|ERR-|logic/.test(JSON.stringify(r)), "no answer, evidence, code or explanation");
+  assert.deepEqual(await responses("user_id = $1 and test_id = $2", [U.alice, fx("l1-tfng")]), [
+    { item_id: "1", kind: "guided", try_no: 1, answer: "TRUE", evidence: ["A1"], correct: false, evidence_ok: false, error_code: "ERR-SEM-SCOP", first_ever: true, elapsed_ms: 4200 },
+  ]);
+});
+
+test("06 check_item: the second try reveals the key and offers the unseen transfer item; no third try", async () => {
+  const r = await check("alice", fx("l1-tfng"), "1", " false ", ["A3", "A2"]);
+  assert.deepEqual([r.try, r.correct, r.done, r.evidence_ok, r.error_code], [2, true, true, true, null]);
+  assert.deepEqual(r.accepted, ["FALSE"]);
+  assert.deepEqual(r.key_evidence, ["A2"]);
+  assert.deepEqual(r.given_evidence, ["A3", "A2"]);
+  assert.equal(r.explain.logic, "QA logic 1.");
+  assert.deepEqual(r.transfer, { test_id: fx("l1-transfer"), slug: "qa-run-l1-transfer", item_id: "1" });
+  const [, second] = await responses("user_id = $1 and test_id = $2", [U.alice, fx("l1-tfng")]);
+  assert.deepEqual([second.try_no, second.first_ever, second.correct], [2, false, true]);
+  await fails(check("alice", fx("l1-tfng"), "1", "FALSE", ["A2"]), { code: "55000", message: "item_done" });
+});
+
+test("06 check_item: refuses a try after a right first try, foreign items, other levels, inactive users and bad input", async () => {
+  const ng = await check("alice", fx("l1-tfng"), "2", "not given", ["B2"]); // NOT GIVEN item, key evidence B1, B2
+  assert.deepEqual([ng.try, ng.correct, ng.evidence_ok], [1, true, true]);
+  assert.equal(ng.transfer, null); // item 2 has no transfer link
+  await fails(check("alice", fx("l1-tfng"), "2", "NOT GIVEN", ["B2"]), { code: "55000", message: "item_done" });
+  await fails(check("alice", fx("l1-tfng"), "9", "TRUE", ["A1"]), { code: "P0002", message: "item_not_found" }); // item of another test
+  await fails(check("alice", fx("l2-ynng"), "1", "YES", ["A1"]), { code: "22023", message: "not_guided" });
+  await fails(check("alice", fx("l3-practice"), "1", "TRUE", ["A1"]), { code: "22023", message: "not_guided" });
+  const [{ id: unpublished }] = await rows({}, "select id from public.tests where slug = 'qa-fixture-l1-tfng'");
+  await fails(check("alice", unpublished, "1", "TRUE", ["A1"]), { code: "P0002", message: "test_not_found" });
+  for (const who of ["pending", "suspended", "expired"]) await fails(check(who, fx("l1-tfng"), "1", "TRUE", ["A1"]), { code: "42501" });
+  for (const ev of [[], ["A1", "A2", "A3"], ["Z9"], ["A1", "A1"], [7], "A1"]) {
+    await fails(check("bob", fx("l1-tfng"), "1", "TRUE", ev), { code: "22023", message: "invalid_evidence" });
+  }
+  await fails(check("bob", fx("l1-tfng"), "1", "  ", ["A1"]), { code: "22023", message: "invalid_answers" });
+  await fails(check("bob", fx("l1-tfng"), "1", "TRUE", ["A1"], -5), { code: "22023", message: "invalid_elapsed" });
+  assert.equal((await responses("user_id = $1 and test_id = $2", [U.bob, fx("l1-tfng")])).length, 0, "refused tries store nothing");
+});
+
+test("06 transfer: stored as transfer with its timing, and not offered once answered", async () => {
+  const t = await check("bob", fx("l1-transfer"), "1", "TRUE", ["A1"], 9000);
+  assert.deepEqual([t.try, t.correct], [1, false]);
+  const r = await check("bob", fx("l1-tfng"), "1", "FALSE", ["A2"]);
+  assert.deepEqual([r.correct, r.transfer], [true, null]); // bob already answered the transfer item
+  const [tr] = await responses("user_id = $1 and test_id = $2", [U.bob, fx("l1-transfer")]);
+  assert.deepEqual([tr.kind, tr.elapsed_ms, tr.error_code, tr.first_ever], ["transfer", 9000, "ERR-SEM-SCOP", true]);
+});
+
+test("06 students read only their own item_responses; admin reads all", async () => {
+  const who = async (name) => (await rows(as(name), "select distinct user_id from public.item_responses order by 1")).map((r) => r.user_id);
+  assert.deepEqual(await who("alice"), [U.alice]);
+  assert.deepEqual(await who("bob"), [U.bob]);
+  assert.deepEqual(await who("suspended"), []);
+  assert.deepEqual(await who("admin"), [U.alice, U.bob]);
+});
+
+let l2Attempt;
+test("06 submit: one response per item with error codes and evidence judgement; review only after close", async () => {
+  const [{ r: s }] = await rows(as("alice"), "select public.start_attempt($1) as r", [fx("l2-ynng")]);
+  l2Attempt = s.attempt_id;
+  const answers = { 1: "YES", 2: "YES", 3: "NOT GIVEN" }; // 4 left blank
+  const evidence = { 1: ["A1"], 2: ["A3"], 3: ["A3", "A4"] };
+  const save = (ans, ev, v) => rows(as("alice"), "select public.save_draft($1, $2::jsonb, $3::jsonb, $4) as r", [l2Attempt, JSON.stringify(ans), JSON.stringify(ev), v]);
+  for (const ev of [{ 1: ["A1", "A2", "A3"] }, { 1: ["Z1"] }, { 9: ["A1"] }, { 1: "A1" }, []]) await fails(save(answers, ev, 1), { code: "22023" });
+  await fails(save(answers, { 1: ["A1"], pad: "x".repeat(11000) }, 1), { code: "22023", message: "evidence_too_large" });
+  assert.equal((await save(answers, evidence, 1))[0].r.version, 2);
+  assert.deepEqual((await rows(as("alice"), "select public.start_attempt($1) as r", [fx("l2-ynng")]))[0].r.evidence, evidence); // resume brings evidence back
+  await fails(run(as("alice"), "select public.get_attempt_review($1)", [l2Attempt]), { code: "55000", message: "attempt_not_closed" });
+
+  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb, $3::jsonb) as r", [l2Attempt, JSON.stringify(answers), JSON.stringify(evidence)]);
+  assert.deepEqual([r.status, r.raw, r.total, r.band, r.answers_shown], ["submitted", 2, 4, null, true]);
+  assert.deepEqual(r.review.map((q) => [q.id, q.correct, q.evidence_ok, q.error_code]), [
+    ["1", true, true, null], ["2", false, false, "ERR-STN-SRC"], ["3", true, true, null], ["4", false, false, null],
+  ]);
+  assert.deepEqual([r.review[1].accepted, r.review[1].key_evidence, r.review[1].given_evidence, r.review[1].type], [["NO"], ["A2"], ["A3"], "ynng"]);
+  assert.ok(r.review[1].explain.logic && r.review[1].explanation);
+  assert.deepEqual((await rows(as("alice"), "select public.get_attempt_review($1) as r", [l2Attempt]))[0].r, r);
+
+  const stored = await responses("attempt_id = $1", [l2Attempt]);
+  assert.deepEqual(stored.map((x) => [x.item_id, x.kind, x.answer, x.error_code, x.first_ever]), [
+    ["1", "set", "YES", null, true], ["2", "set", "YES", "ERR-STN-SRC", true], ["3", "set", "NOT GIVEN", null, true], ["4", "set", null, null, true],
+  ]);
+  await rows(as("alice"), "select public.submit_attempt($1, '{}'::jsonb, '{}'::jsonb)", [l2Attempt]); // idempotent
+  assert.equal((await responses("attempt_id = $1", [l2Attempt])).length, 4);
+});
+
+test("06 Level 3 takes no evidence; its responses have no evidence judgement", async () => {
+  const [{ r: s }] = await rows(as("bob"), "select public.start_attempt($1) as r", [fx("l3-practice")]);
+  assert.equal(s.remaining_s, 20 * 60);
+  await fails(run(as("bob"), "select public.save_draft($1, '{}'::jsonb, '{\"1\":[\"A1\"]}'::jsonb, 1)", [s.attempt_id]), { code: "22023", message: "invalid_evidence" });
+  const [{ r }] = await rows(as("bob"), "select public.submit_attempt($1, $2::jsonb, '{}'::jsonb) as r", [s.attempt_id, JSON.stringify({ 1: "TRUE", 8: "vii", 9: "i" })]);
+  assert.equal(r.raw, 1);
+  const stored = await responses("attempt_id = $1", [s.attempt_id]);
+  assert.equal(stored.length, 12);
+  assert.ok(stored.every((x) => x.evidence_ok === null));
+  assert.deepEqual(stored.filter((x) => ["8", "9"].includes(x.item_id)).map((x) => x.error_code), ["ERR-HDG-WORD", "ERR-NAV-SKIM"]); // own code, then default
+});
+
+test("06 Headings evidence: only sentences of the matched paragraph, judged against the key", async () => {
+  // The Level 3 fixture's content at Level 2, so evidence is collected for its Headings items.
+  const [{ id }] = await rows({}, `insert into public.tests (slug, skill, module, mode, level, title, duration_min, question_count, published, content)
+    select 'qa-run-l2-headings', skill, module, mode, 2, title, 180, question_count, true, content from public.tests where id = $1 returning id`, [fx("l3-practice")]);
+  await db.query("insert into public.test_keys (test_id, answers, explanations, meta) select $1, answers, explanations, meta from public.test_keys where test_id = $2", [id, fx("l3-practice")]);
+  const [{ r: s }] = await rows(as("bob"), "select public.start_attempt($1) as r", [id]);
+  const save = (ev) => rows(as("bob"), "select public.save_draft($1, '{}'::jsonb, $2::jsonb, 1)", [s.attempt_id, JSON.stringify(ev)]);
+  await fails(save({ 8: ["C1"] }), { code: "22023", message: "invalid_evidence" }); // item 8 matches paragraph B
+  const evidence = { 8: ["B2"], 9: ["C2", "C1"], 1: ["B1"] }; // TFNG item 1 may cite any sentence
+  await save(evidence);
+  const [{ r }] = await rows(as("bob"), "select public.submit_attempt($1, $2::jsonb, $3::jsonb) as r", [s.attempt_id, JSON.stringify({ 8: "ii", 9: "iii" }), JSON.stringify(evidence)]);
+  const byId = Object.fromEntries(r.review.map((q) => [q.id, q]));
+  assert.deepEqual([byId[8].correct, byId[8].evidence_ok], [true, false]); // key evidence B1
+  assert.deepEqual([byId[9].correct, byId[9].evidence_ok], [true, true]);
+  assert.deepEqual([byId[1].evidence_ok, byId[2].evidence_ok], [false, false]);
+});
+
+test("06 metrics: a retake after seeing the answers keeps the first-response figures", async () => {
+  const metrics = async (who) => (await rows(as(who), `select count(*)::int as n, count(*) filter (where correct)::int as ok,
+      count(*) filter (where evidence_ok is not null)::int as ev_n, count(*) filter (where evidence_ok)::int as ev_ok
+    from public.item_responses where first_ever and test_id = $1`, [fx("l2-ynng")]))[0];
+  const before = await metrics("alice");
+  assert.deepEqual(before, { n: 4, ok: 2, ev_n: 4, ev_ok: 2 });
+  const [{ r: s }] = await rows(as("alice"), "select public.start_attempt($1) as r", [fx("l2-ynng")]);
+  assert.notEqual(s.attempt_id, l2Attempt);
+  const all = { 1: "YES", 2: "NO", 3: "NOT GIVEN", 4: "YES" };
+  const ev = { 1: ["A1"], 2: ["A2"], 3: ["A3"], 4: ["A4"] };
+  const [{ r }] = await rows(as("alice"), "select public.submit_attempt($1, $2::jsonb, $3::jsonb) as r", [s.attempt_id, JSON.stringify(all), JSON.stringify(ev)]);
+  assert.equal(r.raw, 4);
+  assert.deepEqual(await metrics("alice"), before);
+  assert.equal((await rows(as("alice"), "select count(*)::int as n from public.item_responses where test_id = $1", [fx("l2-ynng")]))[0].n, 8);
+});
+
+test("06 frozen content: a used test and its key cannot change, publishing still can", async () => {
+  const id = fx("l2-ynng");
+  await fails(db.query("update public.tests set title = 'changed' where id = $1", [id]), { code: "55000", message: "test_in_use" });
+  await fails(db.query("update public.tests set content = '{}'::jsonb where id = $1", [id]), { code: "55000" });
+  await fails(db.query("update public.test_keys set meta = '{}'::jsonb where test_id = $1", [id]), { code: "55000" });
+  await fails(db.query("delete from public.test_keys where test_id = $1", [id]), { code: "55000" });
+  await fails(db.query("update public.test_keys set explanations = '{}'::jsonb where test_id = $1", [fx("l1-tfng")]), { code: "55000" }); // used through check_item only
+  await db.query("update public.tests set published = false where id = $1", [id]);
+  await db.query("update public.tests set published = true, show_answers = true where id = $1", [id]);
+  await db.query("update public.tests set title = 'still editable' where slug = 'qa-fixture-l2-ynng'"); // unused copy
+});
+
+test("06 readiness: leveled tests need meta with evidence for every item, and hints at Level 1", async () => {
+  const add = async (slug, level, meta) => {
+    const [{ id }] = await rows({}, `insert into public.tests (slug, skill, module, mode, level, title, duration_min, question_count, published)
+      values ($1, 'reading', 'academic', 'part', $2, 'x', 180, 1, true) returning id`, [slug, level]);
+    await db.query("insert into public.test_keys (test_id, answers, meta) values ($1, '{\"1\":[\"TRUE\"]}', $2)", [id, JSON.stringify(meta)]);
+    return id;
+  };
+  const noHint = await add("ready-l1-nohint", 1, { 1: { evidence: ["A1"], hint: " " } });
+  await fails(check("alice", noHint, "1", "TRUE", ["A1"]), { code: "P0002", message: "test_not_ready" });
+  const noMeta = await add("ready-l2-nometa", 2, {});
+  await fails(run(as("alice"), "select public.start_attempt($1)", [noMeta]), { code: "P0002", message: "test_not_ready" });
+  const noEvidence = await add("ready-l2-noev", 2, { 1: { evidence: [] } });
+  await fails(run(as("alice"), "select public.start_attempt($1)", [noEvidence]), { code: "P0002", message: "test_not_ready" });
+  await fails(db.query("insert into public.tests (slug, skill, module, mode, level, pool, title, duration_min, question_count) values ('bad-pool', 'reading', 'academic', 'part', 2, 'transfer', 'x', 180, 1)"), { code: "23514" });
 });
