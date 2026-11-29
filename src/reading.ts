@@ -57,12 +57,27 @@ export function sentenceText(c: Content, id: string): string {
   return id;
 }
 
+/** One row of the student's own item_responses, as the Level 1 screens read them. */
+export type ResponseRow = { test_id: string; item_id: string; correct: boolean };
+
+/** Level 1 progress of one item: check_item allows a second try only after a wrong first one. */
+export function itemProgress(rows: ResponseRow[], testId: string, itemId: string): { tries: number; done: boolean } {
+  const mine = rows.filter((r) => r.test_id === testId && r.item_id === itemId);
+  return { tries: mine.length, done: mine.some((r) => r.correct) || mine.length >= 2 };
+}
+
+/** Item ids of a Level 1 set the student has not finished, in set order. */
+export function pendingItems(c: Content, rows: ResponseRow[], testId: string): string[] {
+  return allItems(c).map((it) => it.id).filter((id) => !itemProgress(rows, testId, id).done);
+}
+
 /** Russian message for a failed RPC (Supabase returns the Postgres exception text as `message`). */
 export function rpcMessage(err: { code?: string; message?: string } | null | undefined): string {
   const m = err?.message ?? "";
   if (/test_not_found|attempt_not_found/.test(m)) return "Задание не найдено или ещё не открыто.";
   if (/test_not_ready/.test(m)) return "Задание ещё готовится. Попробуй позже.";
   if (/access_denied|not_authenticated/.test(m)) return "Доступ закрыт. Обнови страницу или войди снова.";
+  if (/item_done/.test(m)) return "На этот вопрос ты уже ответил. Переходи к следующему.";
   if (/use_check_item|not_guided/.test(m)) return "Это задание откроется в разделе «Учись с подсказками».";
   if (/version_conflict/.test(m)) return "Ответы изменились в другой вкладке. Обнови страницу, чтобы продолжить.";
   if (!err?.code || /fetch|network/i.test(m)) return "Нет связи с сервером. Проверь интернет.";

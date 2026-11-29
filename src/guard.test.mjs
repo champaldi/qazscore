@@ -37,7 +37,9 @@ test("Reading set and review routes carry their id and keep the guard", () => {
   const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
   assert.deepEqual(resolveRoute(`/app/reading/${id}`, active), { screen: "reading_set", id });
   assert.deepEqual(resolveRoute(`/app/reading/review/${id}/`, active), { screen: "reading_review", id });
+  assert.deepEqual(resolveRoute(`/app/reading/guided/${id}`, active), { screen: "reading_guided", id });
   assert.deepEqual(resolveRoute(`/app/reading/${id}`, inactive), { screen: "blocked" });
+  assert.deepEqual(resolveRoute(`/app/reading/guided/${id}`, inactive), { screen: "blocked" });
   assert.deepEqual(resolveRoute(`/app/reading/review/${id}`, out), { redirect: "/app/login" });
   for (const bad of ["/app/reading/123", "/app/reading/review/", `/app/reading/${id}/x`, `/app/reading/${id.toUpperCase()}`]) {
     assert.deepEqual(resolveRoute(bad, active), { redirect: "/app/" }, bad);

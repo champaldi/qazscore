@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { loginErrorMessage, resolveRoute, type Auth } from "./guard";
+import { GuidedSet } from "./GuidedScreen";
 import { Link } from "./Link";
 import { ReadingList, ReadingReview, ReadingSet } from "./ReadingScreens";
 import { configError, supabase } from "./supabase";
@@ -91,6 +92,8 @@ function Shell({ db }: { db: SupabaseClient }) {
             <ReadingList db={db} uid={uid!} navigate={navigate} />
           ) : route.screen === "reading_set" ? (
             <ReadingSet key={route.id} db={db} testId={route.id!} navigate={navigate} />
+          ) : route.screen === "reading_guided" ? (
+            <GuidedSet key={route.id} db={db} uid={uid!} testId={route.id!} navigate={navigate} />
           ) : route.screen === "reading_review" ? (
             <ReadingReview key={route.id} db={db} attemptId={route.id!} navigate={navigate} />
           ) : (

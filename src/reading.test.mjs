@@ -2,7 +2,7 @@
 //   npm run test:app
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCite, clockText, compactEvidence, rpcMessage, sentenceText, toggleEvidence, unansweredCount } from "./reading.ts";
+import { canCite, clockText, compactEvidence, itemProgress, pendingItems, rpcMessage, sentenceText, toggleEvidence, unansweredCount } from "./reading.ts";
 
 const content = {
   domain: "natural-sciences",
@@ -34,6 +34,22 @@ test("clock text and unanswered count", () => {
   assert.equal(unansweredCount(content, { 1: "TRUE", 2: "  " }), 2);
   assert.equal(sentenceText(content, "A2"), "Second.");
   assert.equal(sentenceText(content, "Z9"), "Z9");
+});
+
+test("Level 1 progress: done after a right answer or two tries; pending keeps set order", () => {
+  const rows = [
+    { test_id: "t", item_id: "1", correct: false },
+    { test_id: "t", item_id: "1", correct: false },
+    { test_id: "t", item_id: "2", correct: false },
+    { test_id: "t", item_id: "3", correct: true },
+    { test_id: "other", item_id: "2", correct: true },
+  ];
+  assert.deepEqual(itemProgress(rows, "t", "1"), { tries: 2, done: true });
+  assert.deepEqual(itemProgress(rows, "t", "2"), { tries: 1, done: false });
+  assert.deepEqual(itemProgress(rows, "t", "3"), { tries: 1, done: true });
+  assert.deepEqual(itemProgress(rows, "t", "9"), { tries: 0, done: false });
+  assert.deepEqual(pendingItems(content, rows, "t"), ["2"]);
+  assert.deepEqual(pendingItems(content, [], "t"), ["1", "2", "3"]);
 });
 
 test("RPC errors become plain Russian in the informal form", () => {

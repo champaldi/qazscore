@@ -608,3 +608,48 @@
     font-size: 17px;
   }
 }
+
+/* ---- Reading, Level 1 (Guided Training) ------------------------------------------------------- */
+
+.rd-callout {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-alt);
+}
+
+.rd-callout p {
+  margin: 0 0 6px;
+}
+
+.rd-callout p:last-child {
+  margin-bottom: 0;
+}
+
+.rd-result {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.rd-result h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.rd-result p {
+  margin: 0 0 8px;
+}
+
+/* Desktop: passage on the left as in Levels 2-3. Phone: the question first, then the passage. */
+@media (min-width: 861px) {
+  .rd-layout.is-guided .rd-passage {
+    order: -1;
+  }
+}
+
+.rd-run .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

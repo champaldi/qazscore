@@ -1,39 +1,43 @@
-// Reading, Levels 2 and 3: set list, test runner (answers, evidence, autosave, server-deadline timer) and review.
-// Level 1 (Guided Training, check_item) is step 6.
+// Reading: set list (all levels), Levels 2-3 runner (answers, evidence, autosave, server-deadline timer) and review.
+// Shared pieces (Passage, AnswerInput, ItemFeedback) are also used by the Level 1 screen in GuidedScreen.tsx.
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import taxonomy from "../content/taxonomy.json";
 import { Link } from "./Link";
 import {
-  EVIDENCE_MAX, LEVEL_NAME, OPTIONS, allItems, canCite, clockText, compactEvidence, rpcMessage, sentenceText, toggleEvidence, unansweredCount,
-  type Answers, type Content, type Evidence, type Group, type Item,
+  EVIDENCE_MAX, LEVEL_NAME, OPTIONS, allItems, canCite, clockText, compactEvidence, itemProgress, rpcMessage, sentenceText, toggleEvidence, unansweredCount,
+  type Answers, type Content, type Evidence, type Group, type Item, type ResponseRow,
 } from "./reading";
 
-type Nav = (to: string) => void;
+export type Nav = (to: string) => void;
 type TestRow = { id: string; title: string; level: number; question_count: number };
 type AttemptRow = { id: string; test_id: string; status: "in_progress" | "submitted" | "expired"; raw: number | null };
 type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict" | "closed";
 
 const DESCRIPTION: Record<number, string> = {
+  1: "По одному вопросу: ответ и подтверждение в тексте, подсказка, вторая попытка и подробное объяснение.",
   2: "Вопросы к одному тексту. Отвечай и отмечай предложения, которые подтверждают ответ. Проверка — когда закончишь.",
   3: "Один текст, 12–14 вопросов, 20 минут, без подсказок. Разбор ошибок — после теста.",
 };
 const narrow = () => matchMedia("(max-width: 860px)").matches;
-const errorTitle = (code: string | null | undefined) =>
+export const errorTitle = (code: string | null | undefined) =>
   code ? ((taxonomy.errors as Record<string, { student: { ru: string } | null }>)[code]?.student?.ru ?? null) : null;
 
 // ---- list ---------------------------------------------------------------------------------------
 
 export function ReadingList({ db, uid, navigate }: { db: SupabaseClient; uid: string; navigate: Nav }) {
-  const [data, setData] = useState<{ tests: TestRow[]; attempts: AttemptRow[] } | { error: string }>();
+  const [data, setData] = useState<{ tests: TestRow[]; attempts: AttemptRow[]; responses: ResponseRow[] } | { error: string }>();
 
   useEffect(() => {
-    // RLS shows only published tests; transfer-pool sets are never listed. Own attempts only (an admin sees all).
+    // RLS shows only published tests; transfer-pool sets are never listed. Own rows only (an admin sees all).
     Promise.all([
-      db.from("tests").select("id, title, level, question_count").eq("pool", "main").in("level", [2, 3]).order("level").order("title"),
+      db.from("tests").select("id, title, level, question_count").eq("pool", "main").in("level", [1, 2, 3]).order("level").order("title"),
       db.from("attempts").select("id, test_id, status, raw").eq("user_id", uid).order("started_at", { ascending: false }),
-    ]).then(([t, a]) =>
-      setData(t.error || a.error ? { error: rpcMessage(t.error ?? a.error) } : { tests: t.data as TestRow[], attempts: a.data as AttemptRow[] }));
+      db.from("item_responses").select("test_id, item_id, correct").eq("user_id", uid),
+    ]).then(([t, a, r]) => {
+      const error = t.error ?? a.error ?? r.error;
+      setData(error ? { error: rpcMessage(error) } : { tests: t.data as TestRow[], attempts: a.data as AttemptRow[], responses: r.data as ResponseRow[] });
+    });
   }, [db, uid]);
 
   return (
@@ -46,7 +50,7 @@ export function ReadingList({ db, uid, navigate }: { db: SupabaseClient; uid: st
         <p className="field-error" role="alert">{data.error}</p>
       ) : (
         <>
-          {[2, 3].map((level) => {
+          {[1, 2, 3].map((level) => {
             const tests = data.tests.filter((t) => t.level === level);
             return (
               <section key={level} className="rd-level" aria-labelledby={`level-${level}`}>
@@ -56,16 +60,15 @@ export function ReadingList({ db, uid, navigate }: { db: SupabaseClient; uid: st
                   <p className="app-muted rd-empty">Заданий пока нет. Мы сообщим, когда они появятся.</p>
                 ) : (
                   <ul className="rd-sets">
-                    {tests.map((t) => <SetRow key={t.id} test={t} attempts={data.attempts.filter((a) => a.test_id === t.id)} navigate={navigate} />)}
+                    {tests.map((t) =>
+                      level === 1
+                        ? <GuidedRow key={t.id} test={t} responses={data.responses} navigate={navigate} />
+                        : <SetRow key={t.id} test={t} attempts={data.attempts.filter((a) => a.test_id === t.id)} navigate={navigate} />)}
                   </ul>
                 )}
               </section>
             );
           })}
-          <section className="rd-level" aria-labelledby="level-1">
-            <h2 id="level-1">{LEVEL_NAME[1]}</h2>
-            <p className="app-muted">По одному вопросу: подсказка, вторая попытка и подробное объяснение. Появится скоро.</p>
-          </section>
         </>
       )}
       <div className="app-actions">
@@ -92,6 +95,28 @@ function SetRow({ test, attempts, navigate }: { test: TestRow; attempts: Attempt
         {last && <Link to={`/app/reading/review/${last.id}`} navigate={navigate} className="btn btn-sm btn-secondary">Разбор</Link>}
         <Link to={`/app/reading/${test.id}`} navigate={navigate} className="btn btn-sm btn-primary">
           {open ? "Продолжить" : last ? "Пройти ещё раз" : "Начать"}
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+function GuidedRow({ test, responses, navigate }: { test: TestRow; responses: ResponseRow[]; navigate: Nav }) {
+  const mine = responses.filter((r) => r.test_id === test.id);
+  const done = new Set(mine.filter((r) => itemProgress(mine, test.id, r.item_id).done).map((r) => r.item_id)).size;
+  const finished = done >= test.question_count;
+  return (
+    <li className="app-card rd-set">
+      <div>
+        <h3>{test.title}</h3>
+        <p className="app-muted">
+          {test.question_count} {plural(test.question_count, "вопрос", "вопроса", "вопросов")}
+          {finished ? " · пройдено" : mine.length > 0 && ` · пройдено ${done} из ${test.question_count}`}
+        </p>
+      </div>
+      <div className="rd-set-actions">
+        <Link to={`/app/reading/guided/${test.id}`} navigate={navigate} className={`btn btn-sm ${finished ? "btn-secondary" : "btn-primary"}`}>
+          {finished ? "Итоги" : mine.length > 0 ? "Продолжить" : "Начать"}
         </Link>
       </div>
     </li>
@@ -272,29 +297,7 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
       </div>
 
       <div className="rd-layout">
-        <section id="passage" className="app-card rd-passage" aria-label="Текст">
-          <h2>{content.passage.title}</h2>
-          {content.passage.paragraphs.map((p) => (
-            <p key={p.id} className="rd-para">
-              <span className="rd-para-id">{p.id}</span>
-              {p.sentences.map((s) => {
-                const selectable = withEvidence && activeItem && canCite(activeItem, p.id);
-                const chosen = Boolean(activeItem && evidence[activeItem.id]?.includes(s.id));
-                return (
-                  <Fragment key={s.id}>
-                    {selectable ? (
-                      <button type="button" className={`rd-sent is-pick${chosen ? " is-chosen" : ""}`} aria-pressed={chosen} onClick={() => pick(s.id)}>
-                        {s.text}
-                      </button>
-                    ) : (
-                      <span className="rd-sent">{s.text}</span>
-                    )}{" "}
-                  </Fragment>
-                );
-              })}
-            </p>
-          ))}
-        </section>
+        <Passage content={content} citeFor={withEvidence ? activeItem : null} chosen={activeItem ? (evidence[activeItem.id] ?? []) : []} onPick={pick} />
 
         <section className="rd-questions" aria-label="Вопросы">
           {content.groups.map((g, gi) => (
@@ -353,10 +356,10 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
   );
 }
 
-function AnswerInput({ group, item, value, onChange }: { group: Group; item: Item; value: string; onChange: (v: string) => void }) {
+export function AnswerInput({ group, item, value, onChange, disabled = false }: { group: Group; item: Item; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   if (group.type === "headings") {
     return (
-      <select className="rd-select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Заголовок для абзаца ${item.paragraph}`}>
+      <select className="rd-select" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-label={`Заголовок для абзаца ${item.paragraph}`}>
         <option value="">Выбери заголовок</option>
         {group.headings?.map((h) => <option key={h.id} value={h.id}>{h.id} — {h.text}</option>)}
       </select>
@@ -366,11 +369,39 @@ function AnswerInput({ group, item, value, onChange }: { group: Group; item: Ite
     <div className="rd-options" role="radiogroup" aria-label={`Ответ на вопрос ${item.id}`}>
       {OPTIONS[group.type].map((o) => (
         <label key={o} className={`rd-opt${value === o ? " is-on" : ""}`}>
-          <input type="radio" name={`q-${item.id}`} value={o} checked={value === o} onChange={() => onChange(o)} />
+          <input type="radio" name={`q-${item.id}`} value={o} checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
           {o}
         </label>
       ))}
     </div>
+  );
+}
+
+/** The passage; with `citeFor` set, the sentences that item may cite become buttons. */
+export function Passage({ content, citeFor, chosen, onPick }: { content: Content; citeFor: Item | null; chosen: string[]; onPick: (id: string) => void }) {
+  return (
+    <section id="passage" className="app-card rd-passage" aria-label="Текст">
+      <h2>{content.passage.title}</h2>
+      {content.passage.paragraphs.map((p) => (
+        <p key={p.id} className="rd-para">
+          <span className="rd-para-id">{p.id}</span>
+          {p.sentences.map((s) => {
+            const on = chosen.includes(s.id);
+            return (
+              <Fragment key={s.id}>
+                {citeFor && canCite(citeFor, p.id) ? (
+                  <button type="button" className={`rd-sent is-pick${on ? " is-chosen" : ""}`} aria-pressed={on} onClick={() => onPick(s.id)}>
+                    {s.text}
+                  </button>
+                ) : (
+                  <span className={`rd-sent${on ? " is-chosen" : ""}`}>{s.text}</span>
+                )}{" "}
+              </Fragment>
+            );
+          })}
+        </p>
+      ))}
+    </section>
   );
 }
 
@@ -388,6 +419,7 @@ function SaveStatus({ state }: { state: SaveState }) {
 
 // ---- review -------------------------------------------------------------------------------------
 
+export type Explain = { logic: string; evidence_note?: string; paraphrase?: [string, string][] };
 type ReviewItem = {
   id: string;
   given: string | null;
@@ -396,7 +428,7 @@ type ReviewItem = {
   accepted?: string[];
   explanation?: string;
   key_evidence?: string[];
-  explain?: { logic: string; evidence_note?: string; paraphrase?: [string, string][] };
+  explain?: Explain;
   evidence_ok?: boolean | null;
   error_code?: string | null;
 };
@@ -431,12 +463,6 @@ export function ReadingReview({ db, attemptId, navigate }: { db: SupabaseClient;
 
   const { review, content, level } = data;
   const groupOf = new Map(content.groups.flatMap((g) => g.items.map((it) => [it.id, { g, it }] as const)));
-  const label = (g: Group | undefined, v: string | null | undefined) => {
-    if (!v) return "нет ответа";
-    const h = g?.type === "headings" ? g.headings?.find((x) => x.id === v) : undefined;
-    return h ? `${h.id} — ${h.text}` : v;
-  };
-
   return (
     <>
       <p className="eyebrow">{LEVEL_NAME[level]} · разбор</p>
@@ -449,42 +475,14 @@ export function ReadingReview({ db, attemptId, navigate }: { db: SupabaseClient;
       <ol className="rd-review">
         {review.review.map((q) => {
           const { g, it } = groupOf.get(q.id) ?? {};
-          const trap = q.correct ? null : errorTitle(q.error_code);
-          const ex = q.explain;
           return (
             <li key={q.id} className={`app-card rd-rev ${q.correct ? "is-ok" : "is-bad"}`}>
               <p className="rd-q"><span className="rd-num">{q.id}</span>{g?.type === "headings" ? `Абзац ${it?.paragraph}` : it?.stem}</p>
-              <p>
-                <b>{q.correct ? "Верно." : "Неверно."}</b> Твой ответ: {label(g, q.given)}.
-                {!q.correct && q.accepted && <> Правильный ответ: <b>{label(g, q.accepted[0])}</b>.</>}
-              </p>
-              {trap && <p className="rd-trap">На чём легко ошибиться: {trap}</p>}
-              {(ex?.logic || q.explanation) && (
-                <div>
-                  <p className="rd-sub">{q.correct ? "Почему это правильный ответ" : "Почему ответ другой"}</p>
-                  <p>{ex?.logic ?? q.explanation}</p>
-                  {ex?.evidence_note && <p className="app-muted">{ex.evidence_note}</p>}
-                </div>
-              )}
-              {ex?.paraphrase && ex.paraphrase.length > 0 && (
-                <div>
-                  <p className="rd-sub">Одна мысль — разные слова</p>
-                  <ul className="rd-pairs">{ex.paraphrase.map(([a, b], i) => <li key={i}>«{a}» = «{b}»</li>)}</ul>
-                </div>
-              )}
-              {level === 2 && (
-                <div className="rd-evi">
-                  <p className="rd-sub">Твоё подтверждение</p>
-                  {q.given_evidence.length ? <ul>{q.given_evidence.map((id) => <li key={id}>{sentenceText(content, id)}</li>)}</ul> : <p className="app-muted">Не выбрано.</p>}
-                  {q.evidence_ok != null && <p className={q.evidence_ok ? "app-ok" : "rd-trap"}>{q.evidence_ok ? "Подтверждение найдено верно." : "Подтверждение не совпало с нужным местом в тексте."}</p>}
-                </div>
-              )}
-              {q.key_evidence && q.key_evidence.length > 0 && (
-                <div className="rd-evi">
-                  <p className="rd-sub">Где ответ в тексте</p>
-                  <ul>{q.key_evidence.map((id) => <li key={id}>{sentenceText(content, id)}</li>)}</ul>
-                </div>
-              )}
+              <ItemFeedback
+                group={g} content={content} correct={q.correct} given={q.given} accepted={q.accepted} errorCode={q.error_code}
+                explain={q.explain ?? (q.explanation ? { logic: q.explanation } : undefined)}
+                givenEvidence={level === 2 ? q.given_evidence : undefined} keyEvidence={q.key_evidence} evidenceOk={q.evidence_ok}
+              />
             </li>
           );
         })}
@@ -498,7 +496,57 @@ export function ReadingReview({ db, attemptId, navigate }: { db: SupabaseClient;
   );
 }
 
-function plural(n: number, one: string, few: string, many: string) {
+/** Answer, trap, explanation, paraphrase pairs and both evidence lists for one answered item. */
+export function ItemFeedback(p: {
+  group: Group | undefined; content: Content; correct: boolean; given: string | null; accepted?: string[]; errorCode?: string | null;
+  explain?: Explain; givenEvidence?: string[]; keyEvidence?: string[]; evidenceOk?: boolean | null; verdict?: boolean;
+}) {
+  const trap = p.correct ? null : errorTitle(p.errorCode);
+  const ex = p.explain;
+  return (
+    <>
+      <p>
+        {p.verdict !== false && <b>{p.correct ? "Верно." : "Неверно."} </b>}Твой ответ: {label(p.group, p.given)}.
+        {!p.correct && p.accepted && <> Правильный ответ: <b>{label(p.group, p.accepted[0])}</b>.</>}
+      </p>
+      {trap && <p className="rd-trap">На чём легко ошибиться: {trap}</p>}
+      {ex?.logic && (
+        <div>
+          <p className="rd-sub">{p.correct ? "Почему это правильный ответ" : "Почему ответ другой"}</p>
+          <p>{ex.logic}</p>
+          {ex.evidence_note && <p className="app-muted">{ex.evidence_note}</p>}
+        </div>
+      )}
+      {ex?.paraphrase && ex.paraphrase.length > 0 && (
+        <div>
+          <p className="rd-sub">Одна мысль — разные слова</p>
+          <ul className="rd-pairs">{ex.paraphrase.map(([a, b], i) => <li key={i}>«{a}» = «{b}»</li>)}</ul>
+        </div>
+      )}
+      {p.givenEvidence && (
+        <div className="rd-evi">
+          <p className="rd-sub">Твоё подтверждение</p>
+          {p.givenEvidence.length ? <ul>{p.givenEvidence.map((id) => <li key={id}>{sentenceText(p.content, id)}</li>)}</ul> : <p className="app-muted">Не выбрано.</p>}
+          {p.evidenceOk != null && <p className={p.evidenceOk ? "app-ok" : "rd-trap"}>{p.evidenceOk ? "Подтверждение найдено верно." : "Подтверждение не совпало с нужным местом в тексте."}</p>}
+        </div>
+      )}
+      {p.keyEvidence && p.keyEvidence.length > 0 && (
+        <div className="rd-evi">
+          <p className="rd-sub">Где ответ в тексте</p>
+          <ul>{p.keyEvidence.map((id) => <li key={id}>{sentenceText(p.content, id)}</li>)}</ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+const label = (g: Group | undefined, v: string | null | undefined) => {
+  if (!v) return "нет ответа";
+  const h = g?.type === "headings" ? g.headings?.find((x) => x.id === v) : undefined;
+  return h ? `${h.id} — ${h.text}` : v;
+};
+
+export function plural(n: number, one: string, few: string, many: string) {
   const d = n % 10, h = n % 100;
   return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
 }

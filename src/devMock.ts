@@ -4,13 +4,19 @@
 // and are tested by npm run test:db; check against the hosted project before trusting a behaviour.
 import l2 from "../content/fixtures/qa-fixture-l2-ynng.json";
 import l3 from "../content/fixtures/qa-fixture-l3-practice.json";
+import l1 from "../content/fixtures/qa-fixture-l1-tfng.json";
+import l1t from "../content/fixtures/qa-fixture-l1-transfer.json";
 
 type Row = Record<string, any>;
-type RawItem = { id: string; stem?: string; paragraph?: string; answer: string; evidence: string[]; option_errors: Record<string, string>; explain: object };
-type RawSet = { title: string; level: number; pool: string; passage: object; domain: string; groups: { type: string; instructions: string; headings?: object[]; items: RawItem[] }[] };
+type RawItem = {
+  id: string; stem?: string; paragraph?: string; answer: string; evidence: string[]; option_errors: Record<string, string>;
+  explain: object; hint?: string; transfer_to?: string | null;
+};
+type RawSet = { slug: string; title: string; level: number; pool: string; passage: object; domain: string; groups: { type: string; instructions: string; headings?: object[]; items: RawItem[] }[] };
 
 const UID = "00000000-0000-4000-8000-00000000d001";
 const STORE = "qazscore_mock";
+const STORE_RESPONSES = "qazscore_mock_responses";
 function query(rows: () => Row[]) {
   const filters: ((r: Row) => boolean)[] = [];
   let cols: string[] | null = null;
@@ -32,8 +38,9 @@ function query(rows: () => Row[]) {
 
 // Everything stateful lives inside: a top-level fixture build or localStorage read would keep this module in the production bundle.
 export function createMockClient() {
-  const tests = ([l2, l3] as unknown as RawSet[]).map((s, i) => ({
+  const tests = ([l2, l3, l1, l1t] as unknown as RawSet[]).map((s, i) => ({
     id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+    slug: s.slug,
     title: s.title,
     level: s.level,
     pool: s.pool,
@@ -48,15 +55,18 @@ export function createMockClient() {
   }));
   const attempts: Row[] = JSON.parse(localStorage.getItem(STORE) ?? "[]");
   const persist = () => localStorage.setItem(STORE, JSON.stringify(attempts));
+  const responses: Row[] = JSON.parse(localStorage.getItem(STORE_RESPONSES) ?? "[]"); // check_item tries only
+  const persistResponses = () => localStorage.setItem(STORE_RESPONSES, JSON.stringify(responses));
   const norm = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const trapCode = (it: RawItem, answer: unknown) =>
+    Object.entries(it.option_errors).find(([k]) => k !== "default" && norm(k) === norm(answer))?.[1] ?? it.option_errors.default ?? "ERR-UNCL";
 
   function close(a: Row, answers: Row, evidence: Row, status: string) {
     const t = tests.find((x) => x.id === a.test_id)!;
     a.results = t.items.map((it) => {
       const correct = norm(answers[it.id]) !== "" && norm(answers[it.id]) === norm(it.answer);
       const ev: string[] = evidence[it.id] ?? [];
-      const code = correct || !norm(answers[it.id]) ? null
-        : (Object.entries(it.option_errors).find(([k]) => k !== "default" && norm(k) === norm(answers[it.id]))?.[1] ?? it.option_errors.default ?? "ERR-UNCL");
+      const code = correct || !norm(answers[it.id]) ? null : trapCode(it, answers[it.id]);
       return { id: it.id, correct, evidence_ok: t.level === 2 ? ev.some((x) => it.evidence.includes(x)) : null, error_code: code };
     });
     Object.assign(a, { answers, evidence, status, raw: a.results.filter((r: Row) => r.correct).length, version: a.version + 1 });
@@ -88,6 +98,7 @@ export function createMockClient() {
       case "start_attempt": {
         const t = tests.find((x) => x.id === p.p_test_id);
         if (!t) return fail("test_not_found", "P0002");
+        if (t.level === 1 || t.pool !== "main") return fail("use_check_item", "22023");
         let open = attempts.find((x) => x.test_id === t.id && x.status === "in_progress");
         if (open && Date.parse(open.deadline_at) < Date.now()) (close(open, open.answers, open.evidence, "expired"), (open = undefined));
         if (!open) {
@@ -117,6 +128,31 @@ export function createMockClient() {
       case "get_attempt_review":
         if (!a) return fail("attempt_not_found", "P0002");
         return a.status === "in_progress" ? fail("attempt_not_closed", "55000") : ok(review(a));
+      case "check_item": {
+        const t = tests.find((x) => x.id === p.p_test_id);
+        if (!t) return fail("test_not_found", "P0002");
+        if (t.level !== 1) return fail("not_guided", "22023");
+        const it = t.items.find((x) => x.id === p.p_item_id);
+        if (!it) return fail("item_not_found", "P0002");
+        const ev: string[] = p.p_evidence;
+        if (!Array.isArray(ev) || ev.length < 1 || ev.length > 2) return fail("invalid_evidence", "22023");
+        const mine = responses.filter((r) => r.test_id === t.id && r.item_id === it.id);
+        if (mine.some((r) => r.correct) || mine.length >= 2) return fail("item_done", "55000");
+        const correct = norm(p.p_answer) === norm(it.answer);
+        responses.push({ user_id: UID, test_id: t.id, item_id: it.id, correct, try_no: mine.length + 1, elapsed_ms: p.p_elapsed_ms });
+        persistResponses();
+        if (mine.length === 0 && !correct) return ok({ try: 1, correct: false, done: false, hint: it.hint });
+        let transfer = null;
+        if (t.pool === "main" && it.transfer_to) {
+          const [slug, item] = it.transfer_to.split("#");
+          const target = tests.find((x) => x.slug === slug);
+          if (target && !responses.some((r) => r.test_id === target.id && r.item_id === item)) transfer = { test_id: target.id, slug, item_id: item };
+        }
+        return ok({
+          try: mine.length + 1, correct, done: true, accepted: [it.answer], given_evidence: ev, key_evidence: it.evidence,
+          evidence_ok: ev.some((x) => it.evidence.includes(x)), error_code: correct ? null : trapCode(it, p.p_answer), explain: it.explain, transfer,
+        });
+      }
       default:
         return fail(`mock has no ${name}`, "42883");
     }
@@ -128,6 +164,7 @@ export function createMockClient() {
     profiles: () => [{ id: UID, full_name: "Тестовый студент", role: "student", status: "active", access_until: null }],
     tests: () => tests,
     attempts: () => attempts,
+    item_responses: () => responses,
     feedback: () => [],
   };
   return {

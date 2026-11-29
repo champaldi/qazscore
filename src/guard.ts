@@ -5,7 +5,7 @@ export type Auth =
   | { kind: "signed_out" }
   | { kind: "signed_in"; active: boolean };
 
-export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "reading_set" | "reading_review" | "listening" | "feedback";
+export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "reading_set" | "reading_guided" | "reading_review" | "listening" | "feedback";
 
 const PRIVATE: Record<string, Screen> = {
   "/app/": "dashboard",
@@ -17,6 +17,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const WITH_ID: [RegExp, Screen][] = [
   [new RegExp(`^/app/reading/(${UUID})$`), "reading_set"],
   [new RegExp(`^/app/reading/review/(${UUID})$`), "reading_review"],
+  [new RegExp(`^/app/reading/guided/(${UUID})$`), "reading_guided"],
 ];
 
 /** Which screen a path shows for the current auth state, or where to redirect instead. */
