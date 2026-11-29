@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { PGlite } from "@electric-sql/pglite";
+import { assertNoPrivate } from "../../scripts/load-reading.mjs";
 
 const root = join(import.meta.dirname, "..");
 const db = new PGlite();
@@ -128,7 +129,7 @@ test("authenticated can execute exactly the intended public functions and nothin
   const r = await rows({}, `select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname in ('public','private') and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
   assert.deepEqual(r.map((x) => x.fn), [
-    "public.check_item", "public.get_attempt_review", "public.is_active", "public.is_admin",
+    "public.check_item", "public.get_attempt_review", "public.get_transfer_item", "public.is_active", "public.is_admin", "public.resume_transfer",
     "public.save_draft", "public.start_attempt", "public.submit_attempt", "public.update_my_profile",
   ]);
 });
@@ -556,13 +557,22 @@ test("06 check_item: refuses a try after a right first try, foreign items, other
   assert.equal((await responses("user_id = $1 and test_id = $2", [U.bob, fx("l1-tfng")])).length, 0, "refused tries store nothing");
 });
 
-test("06 transfer: stored as transfer with its timing, and not offered once answered", async () => {
+// Since 07 a transfer item can only be answered after check_item offered it.
+test("06 transfer: refused before the offer; then stored as transfer with its timing; not offered once answered", async () => {
+  await fails(check("bob", fx("l1-transfer"), "1", "TRUE", ["A1"], 9000), { code: "P0002", message: "transfer_not_available" });
+  const r = await check("bob", fx("l1-tfng"), "1", "FALSE", ["A2"]);
+  assert.deepEqual([r.correct, r.transfer], [true, { test_id: fx("l1-transfer"), slug: "qa-run-l1-transfer", item_id: "1" }]);
   const t = await check("bob", fx("l1-transfer"), "1", "TRUE", ["A1"], 9000);
   assert.deepEqual([t.try, t.correct], [1, false]);
-  const r = await check("bob", fx("l1-tfng"), "1", "FALSE", ["A2"]);
-  assert.deepEqual([r.correct, r.transfer], [true, null]); // bob already answered the transfer item
   const [tr] = await responses("user_id = $1 and test_id = $2", [U.bob, fx("l1-transfer")]);
   assert.deepEqual([tr.kind, tr.elapsed_ms, tr.error_code, tr.first_ever], ["transfer", 9000, "ERR-SEM-SCOP", true]);
+
+  // A second main-pool source linking to the same transfer item no longer offers it: bob has answered it.
+  const [{ id }] = await rows({}, `insert into public.tests (slug, skill, module, mode, level, pool, title, duration_min, question_count, published, content)
+    select 'qa-run-l1-tfng-b', skill, module, mode, level, pool, title, duration_min, question_count, true, content from public.tests where id = $1 returning id`, [fx("l1-tfng")]);
+  await db.query("insert into public.test_keys (test_id, answers, explanations, meta) select $1, answers, explanations, meta from public.test_keys where test_id = $2", [id, fx("l1-tfng")]);
+  const again = await check("bob", id, "1", "FALSE", ["A2"]);
+  assert.deepEqual([again.correct, again.transfer], [true, null]);
 });
 
 test("06 students read only their own item_responses; admin reads all", async () => {
@@ -674,4 +684,197 @@ test("06 readiness: leveled tests need meta with evidence for every item, and hi
   const noEvidence = await add("ready-l2-noev", 2, { 1: { evidence: [] } });
   await fails(run(as("alice"), "select public.start_attempt($1)", [noEvidence]), { code: "P0002", message: "test_not_ready" });
   await fails(db.query("insert into public.tests (slug, skill, module, mode, level, pool, title, duration_min, question_count) values ('bad-pool', 'reading', 'academic', 'part', 2, 'transfer', 'x', 180, 1)"), { code: "23514" });
+});
+
+// ---- migration 07: transfer-pool content only after check_item offered it ---------------------------------
+// "Direct PostgREST queries" here are what PostgREST runs for a signed-in request: SET ROLE authenticated with
+// the user's JWT claims, then plain SQL under RLS. PGlite has no HTTP layer; supabase/tests/hosted_manual.sql
+// block L repeats these reads on the hosted project.
+
+const CAROL = "00000000-0000-0000-0000-0000000000a7"; // a fresh active student with no answers yet
+const getTransfer = (who, testId, item) =>
+  rows(who === "carol" ? { role: "authenticated", uid: CAROL } : as(who), "select public.get_transfer_item($1, $2) as r", [testId, item]).then(([x]) => x.r);
+const checkAs = (uid, testId, item, answer, evidence) =>
+  rows({ role: "authenticated", uid }, "select public.check_item($1, $2, $3, $4::jsonb, null) as r", [testId, item, answer, JSON.stringify(evidence)]).then(([x]) => x.r);
+const NOT_AVAILABLE = { code: "P0002", message: "transfer_not_available" };
+
+test("07 tests RLS: students read published main-pool tests only; transfer content is not directly readable", async () => {
+  await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, 'carol@example.com', '{}')", [CAROL]);
+  await db.query("select private.admin_activate('carol@example.com')");
+  const transferId = fx("l1-transfer");
+  for (const who of ["alice", "bob"]) {
+    assert.deepEqual(await rows(as(who), "select id from public.tests where pool = 'transfer'"), [], who);
+    assert.deepEqual(await rows(as(who), "select content from public.tests where id = $1", [transferId]), [], who);
+    assert.deepEqual(await rows(as(who), "select id from public.tests where slug = 'qa-run-l1-transfer'"), [], who);
+    assert.deepEqual((await rows(as(who), "select distinct pool from public.tests")).map((r) => r.pool), ["main"], who);
+  }
+  // Embedding through item_responses (PostgREST select=*,tests(*)) applies the tests policy too: no transfer row.
+  const embedded = await rows(as("bob"), "select r.item_id, t.content from public.item_responses r left join public.tests t on t.id = r.test_id where r.test_id = $1", [transferId]);
+  assert.ok(embedded.length >= 1, "bob has his own transfer response");
+  assert.ok(embedded.every((r) => r.content === null), "no transfer content through the join");
+  // Policies that look tests up with the student's rights hide transfer audio as well.
+  await db.query("insert into public.audio_assets (test_id, section, path) values ($1, 1, 'transfer/s1.mp3')", [transferId]);
+  await db.query("insert into storage.objects (bucket_id, name) values ('audio', 'transfer/s1.mp3')");
+  assert.deepEqual(await rows(as("alice"), "select id from public.audio_assets where test_id = $1", [transferId]), []);
+  assert.deepEqual(await rows(as("alice"), "select name from storage.objects where name = 'transfer/s1.mp3'"), []);
+  // Admins still see everything; the main-pool sets stay visible to students.
+  assert.equal((await rows(as("admin"), "select id from public.tests where id = $1", [transferId])).length, 1);
+  assert.equal((await rows(as("alice"), "select id from public.tests where id = $1", [fx("l1-tfng")])).length, 1);
+  // No other student-callable path returns a transfer test.
+  await fails(run(as("alice"), "select public.start_attempt($1)", [transferId]), { code: "22023", message: "use_check_item" });
+});
+
+test("07 a transfer item that was not offered is refused by get_transfer_item and check_item, storing nothing", async () => {
+  const transferId = fx("l1-transfer");
+  await fails(getTransfer("carol", transferId, "1"), NOT_AVAILABLE);
+  await fails(checkAs(CAROL, transferId, "1", "FALSE", ["A1"]), NOT_AVAILABLE);
+  // one wrong try on the source item does not finish it
+  const first = await checkAs(CAROL, fx("l1-tfng"), "1", "TRUE", ["A1"]);
+  assert.equal(first.done, false);
+  await fails(getTransfer("carol", transferId, "1"), NOT_AVAILABLE);
+  await fails(checkAs(CAROL, transferId, "1", "FALSE", ["A1"]), NOT_AVAILABLE);
+  assert.deepEqual(await responses("user_id = $1 and test_id = $2", [CAROL, transferId]), []);
+
+  // Every other refusal looks the same, so the reply never confirms that a transfer exists.
+  await fails(getTransfer("alice", fx("l1-tfng"), "1"), NOT_AVAILABLE); // a main-pool test
+  await fails(getTransfer("alice", transferId, "9"), NOT_AVAILABLE); // alice unlocked item 1 only
+  await fails(getTransfer("alice", "00000000-0000-0000-0000-00000000ffff", "1"), NOT_AVAILABLE); // unknown test
+  await db.query("update public.tests set published = false where id = $1", [transferId]);
+  try {
+    await fails(getTransfer("alice", transferId, "1"), NOT_AVAILABLE); // unpublished transfer test
+    await fails(check("alice", transferId, "1", "FALSE", ["A1"]), { code: "P0002", message: "test_not_found" });
+  } finally {
+    await db.query("update public.tests set published = true where id = $1", [transferId]);
+  }
+  for (const who of ["pending", "suspended", "expired"]) await fails(getTransfer(who, transferId, "1"), { code: "42501" });
+  await fails(run(ANON, "select public.get_transfer_item($1, '1')", [transferId]), { code: "42501" });
+  await fails(run(as("alice"), "select private.transfer_unlocked($1, $2, '1')", [U.alice, transferId]), { code: "42501" });
+});
+
+test("07 after the offer: one item of public content, then the usual hint and second try", async () => {
+  const transferId = fx("l1-transfer");
+  // carol's second wrong try finishes the source item, and check_item offers the transfer item
+  const second = await checkAs(CAROL, fx("l1-tfng"), "1", "NOT GIVEN", ["A1"]);
+  assert.deepEqual([second.done, second.correct], [true, false]);
+  assert.deepEqual(second.transfer, { test_id: transferId, slug: "qa-run-l1-transfer", item_id: "1" });
+
+  const item = await getTransfer("carol", transferId, "1");
+  assert.deepEqual(Object.keys(item).sort(), ["content", "test_id", "title"]);
+  assert.deepEqual(Object.keys(item.content).sort(), ["groups", "passage"]);
+  assert.equal(item.test_id, transferId);
+  assert.equal(item.content.groups.length, 1);
+  assert.deepEqual(item.content.groups[0].items, [{ id: "1", stem: "QA statement 1." }]);
+  assert.equal(item.content.passage.title, "QA passage two");
+  assertNoPrivate(item, "get_transfer_item"); // no answer, evidence, subskill, option_errors, hint, explain, transfer_to
+  assert.ok(!/QA hint|QA logic|ERR-|SK-|"FALSE"/.test(JSON.stringify(item)), "no key material in the reply");
+
+  // The transfer item keeps the Level 1 flow: hint only after a wrong first try, the key after the second.
+  const t1 = await checkAs(CAROL, transferId, "1", "TRUE", ["A2"]);
+  assert.deepEqual(Object.keys(t1).sort(), ["correct", "done", "hint", "try"]);
+  const t2 = await checkAs(CAROL, transferId, "1", "FALSE", ["A1"]);
+  assert.deepEqual([t2.try, t2.correct, t2.done, t2.accepted, t2.transfer], [2, true, true, ["FALSE"], null]);
+  await fails(checkAs(CAROL, transferId, "1", "FALSE", ["A1"]), { code: "55000", message: "item_done" });
+  assert.deepEqual((await responses("user_id = $1 and test_id = $2", [CAROL, transferId])).map((r) => [r.kind, r.try_no]), [["transfer", 1], ["transfer", 2]]);
+
+  // Content stays available after answering (a reload mid-item), and for a source finished with a right answer.
+  assert.equal((await getTransfer("carol", transferId, "1")).test_id, transferId);
+  assert.equal((await getTransfer("alice", transferId, "1")).test_id, transferId);
+});
+
+const DAN = "00000000-0000-0000-0000-0000000000a8"; // a second fresh active student
+const resume = (uid, testId) => rows({ role: "authenticated", uid }, "select public.resume_transfer($1) as r", [testId]).then(([x]) => x.r);
+const getAs = (uid, testId, item) => rows({ role: "authenticated", uid }, "select public.get_transfer_item($1, $2) as r", [testId, item]).then(([x]) => x.r);
+
+test("07 unlocking is per student: other students' finished items unlock nothing for a new student", async () => {
+  await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, 'dan@example.com', '{}')", [DAN]);
+  await db.query("select private.admin_activate('dan@example.com')");
+  const transferId = fx("l1-transfer");
+  // alice, bob and carol have all finished the source item; dan has answered nothing
+  for (const uid of [U.alice, U.bob, CAROL]) assert.equal((await rows({}, "select private.item_finished($1, $2, '1') as f", [uid, fx("l1-tfng")]))[0].f, true);
+  await fails(getAs(DAN, transferId, "1"), NOT_AVAILABLE);
+  await fails(checkAs(DAN, transferId, "1", "FALSE", ["A1"]), NOT_AVAILABLE);
+  assert.equal(await resume(DAN, fx("l1-tfng")), null);
+  // the check reads only the given user's rows
+  assert.equal((await rows({}, "select private.transfer_unlocked($1, $2, '1') as u", [DAN, transferId]))[0].u, false);
+  assert.equal((await rows({}, "select private.transfer_unlocked($1, $2, '1') as u", [U.alice, transferId]))[0].u, true);
+});
+
+test("07 resume_transfer: the unfinished offered item of one source set, for its caller only, ids only", async () => {
+  const src = fx("l1-tfng");
+  const transferId = fx("l1-transfer");
+  // alice finished the source item and has not answered the transfer item yet
+  assert.deepEqual(await resume(U.alice, src), { test_id: transferId, item_id: "1", tries: 0 });
+  // bob tried it once (wrong): resumed at the second try
+  assert.deepEqual(await resume(U.bob, src), { test_id: transferId, item_id: "1", tries: 1 });
+  // carol finished it: nothing to resume, so the one-time offer is not repeated
+  assert.equal(await resume(CAROL, src), null);
+  const t1 = await check("alice", transferId, "1", "TRUE", ["A2"]);
+  assert.equal(t1.done, false);
+  assert.deepEqual(await resume(U.alice, src), { test_id: transferId, item_id: "1", tries: 1 });
+  await check("alice", transferId, "1", "FALSE", ["A1"]);
+  assert.equal(await resume(U.alice, src), null);
+  // not a listing: other sets give nothing
+  const [{ id: unpublishedSrc }] = await rows({}, "select id from public.tests where slug = 'qa-fixture-l1-tfng'");
+  for (const id of [fx("l2-ynng"), fx("l3-practice"), transferId, unpublishedSrc, "00000000-0000-0000-0000-00000000ffff"]) {
+    assert.equal(await resume(U.bob, id), null, id);
+  }
+  for (const who of ["pending", "suspended", "expired"]) await fails(run(as(who), "select public.resume_transfer($1)", [src]), { code: "42501" });
+  await fails(run(ANON, "select public.resume_transfer($1)", [src]), { code: "42501" });
+});
+
+test("07 get_transfer_item rebuilds the reply from an allow-list: hand-edited content leaks nothing", async () => {
+  // A transfer set whose stored content carries fields that must never reach students, and a second item.
+  const tampered = {
+    domain: "social-sciences",
+    passage: { id: "P1", title: "QA passage two", extra: "LEAK-1", paragraphs: [
+      { id: "A", note: "LEAK-2", sentences: [{ id: "A1", text: "QA sentence A1.", answer: "LEAK-3" }, { id: "A2", text: "QA sentence A2." }] },
+    ] },
+    groups: [{ type: "tfng", instructions: "QA instructions TFNG.", secret: "LEAK-4", items: [
+      { id: "1", stem: "QA statement 1.", answer: "LEAK-5", hint: "LEAK-6", explain: { logic: "LEAK-7" } },
+      { id: "2", stem: "LEAK-8 other item" },
+    ] }],
+  };
+  const [{ id: x }] = await rows({}, `insert into public.tests (slug, skill, module, mode, level, pool, title, duration_min, question_count, published, content)
+    values ('qa-run-l1-transfer-x', 'reading', 'academic', 'part', 1, 'transfer', 'QA tampered transfer', 180, 2, true, $1) returning id`, [JSON.stringify(tampered)]);
+  await db.query(`insert into public.test_keys (test_id, answers, explanations, meta)
+    select $1, '{"1":["FALSE"],"2":["TRUE"]}', '{}', jsonb_build_object('1', meta -> '1', '2', meta -> '1') from public.test_keys where test_id = $2`, [x, fx("l1-transfer")]);
+  // A main-pool source set whose item 1 links to it.
+  const [{ id: c }] = await rows({}, `insert into public.tests (slug, skill, module, mode, level, pool, title, duration_min, question_count, published, content)
+    select 'qa-run-l1-tfng-c', skill, module, mode, level, pool, title, duration_min, question_count, true, content from public.tests where id = $1 returning id`, [fx("l1-tfng")]);
+  await db.query(`insert into public.test_keys (test_id, answers, explanations, meta)
+    select $1, answers, explanations, jsonb_set(meta, '{1,transfer_to}', '"qa-run-l1-transfer-x#1"') from public.test_keys where test_id = $2`, [c, fx("l1-tfng")]);
+
+  const offer = await checkAs(DAN, c, "1", "FALSE", ["A2"]);
+  assert.deepEqual(offer.transfer, { test_id: x, slug: "qa-run-l1-transfer-x", item_id: "1" });
+  assert.deepEqual(await resume(DAN, c), { test_id: x, item_id: "1", tries: 0 });
+
+  const item = await getAs(DAN, x, "1");
+  assert.deepEqual(item, {
+    test_id: x,
+    title: "QA tampered transfer",
+    content: {
+      passage: { id: "P1", title: "QA passage two", paragraphs: [{ id: "A", sentences: [{ id: "A1", text: "QA sentence A1." }, { id: "A2", text: "QA sentence A2." }] }] },
+      groups: [{ type: "tfng", instructions: "QA instructions TFNG.", items: [{ id: "1", stem: "QA statement 1." }] }],
+    },
+  });
+  assert.ok(!JSON.stringify(item).includes("LEAK"), "no extra stored field reaches the student");
+  await fails(getAs(DAN, x, "2"), NOT_AVAILABLE); // item 2 of the same set was never offered
+});
+
+test("07 the app's own tests queries still work for students, and admins still see every test", async () => {
+  // ReadingScreens.tsx list query
+  const list = await rows(as("bob"), "select id, title, level, question_count from public.tests where pool = 'main' and level in (1, 2, 3) order by level, title");
+  const ids = list.map((r) => r.id);
+  for (const name of ["l1-tfng", "l2-ynng", "l3-practice"]) assert.ok(ids.includes(fx(name)), name);
+  assert.ok(!ids.includes(fx("l1-transfer")));
+  // the Level 1 main set, the Level 2-3 runner and the review read one main-pool test by id
+  for (const name of ["l1-tfng", "l2-ynng", "l3-practice"]) {
+    assert.equal((await rows(as("bob"), "select title, level, content from public.tests where id = $1", [fx(name)])).length, 1, name);
+  }
+  // older tests without a level are still visible
+  assert.ok((await rows(as("alice"), "select slug from public.tests where slug = 'read-full'")).length === 1);
+  // admin: every pool, published or not
+  const admin = await rows(as("admin"), "select pool, published from public.tests");
+  assert.ok(admin.some((r) => r.pool === "transfer"));
+  assert.ok(admin.some((r) => !r.published));
 });

@@ -55,6 +55,7 @@ test("Level 1 progress: done after a right answer or two tries; pending keeps se
 test("RPC errors become plain Russian in the informal form", () => {
   assert.match(rpcMessage({ code: "P0002", message: "test_not_found" }), /не найдено/);
   assert.match(rpcMessage({ code: "40001", message: "version_conflict" }), /другой вкладке/);
+  assert.match(rpcMessage({ code: "P0002", message: "transfer_not_available" }), /недоступен/);
   assert.match(rpcMessage({ message: "TypeError: Failed to fetch" }), /Нет связи/);
   assert.match(rpcMessage({ code: "XX000", message: "boom" }), /Попробуй ещё раз/);
   for (const m of ["test_not_ready", "access_denied", "x"].map((message) => rpcMessage({ code: "1", message }))) {

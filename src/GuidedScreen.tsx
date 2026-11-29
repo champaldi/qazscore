@@ -48,6 +48,14 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
     scrollTo({ top: 0 });
   };
 
+  // Students cannot read transfer-pool tests directly (migration 07): only an offered item, through this RPC.
+  const openTransfer = async (target: { test_id: string; item_id: string }, tries: number) => {
+    const { data, error } = await db.rpc("get_transfer_item", { p_test_id: target.test_id, p_item_id: target.item_id });
+    if (error || !data) return false; // the transfer item is optional: the caller goes on with the set
+    show({ id: data.test_id, title: data.title, content: data.content }, target.item_id, true, tries);
+    return true;
+  };
+
   const nextMain = (set: SetData, done: ResponseRow[]) => {
     const [next] = pendingItems(set.content, done, set.id);
     if (next) show(set, next, false, itemProgress(done, set.id, next).tries);
@@ -62,10 +70,13 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
         if (set.level !== 1) throw { code: "22023", message: "not_guided" };
         const r = await db.from("item_responses").select("test_id, item_id, correct").eq("user_id", uid).eq("test_id", testId);
         if (r.error) throw r.error;
+        // After a reload: a transfer item this set offered and the student has not finished comes first.
+        const pending = await db.rpc("resume_transfer", { p_test_id: testId });
         if (!live) return;
         setMain(set);
         setRows(r.data as ResponseRow[]);
-        nextMain(set, r.data as ResponseRow[]);
+        if (!pending.error && pending.data && (await openTransfer(pending.data, pending.data.tries))) return;
+        if (live) nextMain(set, r.data as ResponseRow[]);
       } catch (e) {
         if (live) setError(rpcMessage(e as { code?: string; message?: string }));
       }
@@ -105,13 +116,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
   async function next() {
     if (!main || !current) return;
     const offer = result?.done ? result.transfer : null;
-    if (offer && !current.transfer) {
-      try {
-        return show(await loadSet(offer.test_id), offer.item_id, true, 0);
-      } catch (e) {
-        setError(rpcMessage(e as { code?: string; message?: string })); // the transfer item is optional: fall through
-      }
-    }
+    if (offer && !current.transfer && (await openTransfer(offer, 0))) return;
     nextMain(main, rows);
   }
 

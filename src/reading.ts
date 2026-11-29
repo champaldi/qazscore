@@ -77,6 +77,7 @@ export function rpcMessage(err: { code?: string; message?: string } | null | und
   if (/test_not_found|attempt_not_found/.test(m)) return "Задание не найдено или ещё не открыто.";
   if (/test_not_ready/.test(m)) return "Задание ещё готовится. Попробуй позже.";
   if (/access_denied|not_authenticated/.test(m)) return "Доступ закрыт. Обнови страницу или войди снова.";
+  if (/transfer_not_available/.test(m)) return "Этот вопрос сейчас недоступен. Переходи к следующему.";
   if (/item_done/.test(m)) return "На этот вопрос ты уже ответил. Переходи к следующему.";
   if (/use_check_item|not_guided/.test(m)) return "Это задание откроется в разделе «Учись с подсказками».";
   if (/version_conflict/.test(m)) return "Ответы изменились в другой вкладке. Обнови страницу, чтобы продолжить.";

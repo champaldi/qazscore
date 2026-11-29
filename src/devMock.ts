@@ -85,6 +85,18 @@ export function createMockClient() {
     };
   }
 
+  // Migration 07: a transfer item opens once a Level 1 main-pool item linking to it is finished.
+  const finished = (testId: string, itemId: string) => {
+    const mine = responses.filter((r) => r.test_id === testId && r.item_id === itemId);
+    return mine.some((r) => r.correct) || mine.length >= 2;
+  };
+  const unlocked = (testId: string, itemId: string) => {
+    const target = tests.find((x) => x.id === testId && x.pool === "transfer");
+    if (!target) return false;
+    return tests.some((src) => src.pool === "main" && src.level === 1 &&
+      src.items.some((it) => it.transfer_to === `${target.slug}#${itemId}` && finished(src.id, it.id)));
+  };
+
   const ok = (data: unknown) => ({ data, error: null });
   const fail = (message: string, code: string) => ({ data: null, error: { message, code } });
   const secondsLeft = (a: Row, t: Row) => Math.max(0, Math.min(t.duration_min * 60, Math.floor((Date.parse(a.deadline_at) - Date.now()) / 1000)));
@@ -132,6 +144,7 @@ export function createMockClient() {
         const t = tests.find((x) => x.id === p.p_test_id);
         if (!t) return fail("test_not_found", "P0002");
         if (t.level !== 1) return fail("not_guided", "22023");
+        if (t.pool === "transfer" && !unlocked(t.id, p.p_item_id)) return fail("transfer_not_available", "P0002");
         const it = t.items.find((x) => x.id === p.p_item_id);
         if (!it) return fail("item_not_found", "P0002");
         const ev: string[] = p.p_evidence;
@@ -153,6 +166,27 @@ export function createMockClient() {
           evidence_ok: ev.some((x) => it.evidence.includes(x)), error_code: correct ? null : trapCode(it, p.p_answer), explain: it.explain, transfer,
         });
       }
+      case "get_transfer_item": {
+        const t = tests.find((x) => x.id === p.p_test_id);
+        const group = t?.content.groups.find((g) => g.items.some((it) => it.id === p.p_item_id));
+        if (!t || !group || !unlocked(t.id, p.p_item_id)) return fail("transfer_not_available", "P0002");
+        return ok({
+          test_id: t.id, title: t.title,
+          content: { passage: t.content.passage, groups: [{ ...group, items: group.items.filter((it) => it.id === p.p_item_id) }] },
+        });
+      }
+      case "resume_transfer": {
+        const src = tests.find((x) => x.id === p.p_test_id && x.pool === "main" && x.level === 1);
+        for (const it of src?.items ?? []) {
+          if (!it.transfer_to || !finished(src!.id, it.id)) continue;
+          const [slug, item] = it.transfer_to.split("#");
+          const target = tests.find((x) => x.slug === slug && x.pool === "transfer");
+          if (target && !finished(target.id, item)) {
+            return ok({ test_id: target.id, item_id: item, tries: responses.filter((r) => r.test_id === target.id && r.item_id === item).length });
+          }
+        }
+        return ok(null);
+      }
       default:
         return fail(`mock has no ${name}`, "42883");
     }
@@ -162,7 +196,7 @@ export function createMockClient() {
   const session = { user: { id: UID, email: "student@example.com" } };
   const tables: Record<string, () => Row[]> = {
     profiles: () => [{ id: UID, full_name: "Тестовый студент", role: "student", status: "active", access_until: null }],
-    tests: () => tests,
+    tests: () => tests.filter((t) => t.pool === "main"), // as the tests policy after migration 07
     attempts: () => attempts,
     item_responses: () => responses,
     feedback: () => [],

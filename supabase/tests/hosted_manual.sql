@@ -87,3 +87,15 @@ rollback;
 --   Storage -> audio: shows "Private"; upload a 1 KB .txt file and expect it to be refused (MIME type).
 --   Project Settings -> API: only the anon key will go into the frontend; the service_role key is
 --   never copied into any file, chat or env variable that starts with VITE_.
+
+-- L. After migration 07: transfer-pool tests are not readable as a student (what PostgREST runs)
+--    Needs one published transfer-pool test. Also from a terminal, with the student's access token:
+--      curl "$SUPABASE_URL/rest/v1/tests?pool=eq.transfer&select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $STUDENT_TOKEN"
+--    and expect [] (an empty list).
+begin;
+select set_config('request.jwt.claims',
+  json_build_object('sub', (select id from auth.users where email = 'STUDENT_EMAIL'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+select 'transfer tests seen' as check, count(*)::text as value from public.tests where pool = 'transfer'   -- expect 0
+union all select 'non-main pools seen', count(*)::text from public.tests where pool <> 'main';           -- expect 0
+rollback;

@@ -1,4 +1,4 @@
--- Read-only checks to run in the Supabase SQL editor after applying the migrations (01-06).
+-- Read-only checks to run in the Supabase SQL editor after applying the migrations (01-07).
 -- Every query in sections 1-3 and 8 must return ZERO rows. Section 4 must match the listed names exactly.
 
 -- 1. Tables in public without row level security (expect 0 rows)
@@ -20,8 +20,8 @@ where n.nspname in ('public', 'private')
        or exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                   where a.grantee = 0 and a.privilege_type = 'EXECUTE'));
 
--- 4. Functions callable by signed-in students (expect exactly these 8 rows)
---    public.check_item, public.get_attempt_review, public.is_active, public.is_admin, public.save_draft,
+-- 4. Functions callable by signed-in students (expect exactly these 10 rows)
+--    public.check_item, public.get_attempt_review, public.get_transfer_item, public.resume_transfer, public.is_active, public.is_admin, public.save_draft,
 --    public.start_attempt, public.submit_attempt, public.update_my_profile
 select n.nspname || '.' || p.proname as callable_by_authenticated
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -75,3 +75,12 @@ select 'constraint ' || conname from pg_constraint where conname in ('tests_no_p
 select t.slug as leveled_test_not_ready
 from public.tests t
 where t.level is not null and t.published and not private.key_ready(t.id);
+
+-- After migration 07 ---------------------------------------------------------------------------
+
+-- 12. Students' tests policy is limited to the main pool, and the transfer functions exist (expect 3 rows)
+select 'policy tests_select limits pool' as object from pg_policies
+  where schemaname = 'public' and tablename = 'tests' and policyname = 'tests_select' and qual like '%pool%main%'
+union all
+select 'function ' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname in ('get_transfer_item', 'resume_transfer');
