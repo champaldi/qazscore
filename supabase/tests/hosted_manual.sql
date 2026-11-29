@@ -89,9 +89,8 @@ rollback;
 --   never copied into any file, chat or env variable that starts with VITE_.
 
 -- L. After migration 07: transfer-pool tests are not readable as a student (what PostgREST runs)
---    Needs one published transfer-pool test. Also from a terminal, with the student's access token:
---      curl "$SUPABASE_URL/rest/v1/tests?pool=eq.transfer&select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $STUDENT_TOKEN"
---    and expect [] (an empty list).
+--    Proves most once a published transfer-pool test exists; before that both counts are 0 anyway.
+--    The same reads over real HTTP are in block M.
 begin;
 select set_config('request.jwt.claims',
   json_build_object('sub', (select id from auth.users where email = 'STUDENT_EMAIL'), 'role', 'authenticated')::text, true);
@@ -99,3 +98,38 @@ set local role authenticated;
 select 'transfer tests seen' as check, count(*)::text as value from public.tests where pool = 'transfer'   -- expect 0
 union all select 'non-main pools seen', count(*)::text from public.tests where pool <> 'main';           -- expect 0
 rollback;
+
+-- M. Real HTTP checks through the Data API (PowerShell on your machine, not the SQL editor).
+--    Run after 07 and after `notify pgrst, 'reload schema';`. Use a TEST student account, never a real
+--    student's. Nothing here writes data: every call below is refused or read-only.
+--
+--    $SUPABASE_URL = "https://<project-ref>.supabase.co"
+--    $ANON = "<anon public key>"
+--    $cred = Get-Credential -Message "Test student account"
+--    $login = Invoke-RestMethod -Method Post -Uri "$SUPABASE_URL/auth/v1/token?grant_type=password" -Headers @{ apikey = $ANON } -ContentType "application/json" -Body (@{ email = $cred.UserName; password = $cred.GetNetworkCredential().Password } | ConvertTo-Json)
+--    $H = @{ apikey = $ANON; Authorization = "Bearer $($login.access_token)" }
+--    function Invoke-Api($Method, $Path, $Body, $Headers = $H) {
+--      try { $r = Invoke-WebRequest -UseBasicParsing -Method $Method -Uri "$SUPABASE_URL$Path" -Headers $Headers -ContentType "application/json" -Body $Body; "$($r.StatusCode) $($r.Content)" }
+--      catch { "$([int]$_.Exception.Response.StatusCode) $($_.ErrorDetails.Message)" }
+--    }
+--
+--    Call                                                                                 Expect
+--    Invoke-Api GET "/rest/v1/tests?pool=eq.transfer&select=id"                           200 []
+--    Invoke-Api GET "/rest/v1/tests?select=pool"                                          200, every row "main"
+--    Invoke-Api GET "/rest/v1/item_responses?select=user_id"                              200, own rows only
+--    Invoke-Api POST "/rest/v1/rpc/get_transfer_item" '{"p_test_id":"00000000-0000-0000-0000-000000000000","p_item_id":"1"}'
+--                                                                                         500, message transfer_not_available
+--    Invoke-Api POST "/rest/v1/rpc/resume_transfer" '{"p_test_id":"00000000-0000-0000-0000-000000000000"}'
+--                                                                                         200 null
+--    Invoke-Api POST "/rest/v1/rpc/save_draft" '{"p_attempt_id":"00000000-0000-0000-0000-000000000000","p_answers":{},"p_expected_version":1}'
+--                                                                                         404 PGRST202 (old 06 signature is gone)
+--    Invoke-Api POST "/rest/v1/rpc/save_draft" '{"p_attempt_id":"00000000-0000-0000-0000-000000000000","p_answers":{},"p_evidence":{},"p_expected_version":1}'
+--                                                                                         500, message attempt_not_found (new signature is live)
+--    Invoke-Api POST "/rest/v1/rpc/transfer_unlocked" '{}'                                404 PGRST202 (private schema not exposed)
+--    Invoke-Api POST "/rest/v1/rpc/check_item" '{"p_test_id":"00000000-0000-0000-0000-000000000000","p_item_id":"1","p_answer":"TRUE","p_evidence":["A1"],"p_elapsed_ms":null}' @{ apikey = $ANON }
+--                                                                                         401 (no signed-in user)
+--
+--    Reading the results: our functions raise SQLSTATE P0002 / 55000 for expected refusals, which the Data
+--    API returns as HTTP 500 with our message; that is a correct refusal, not an outage. A 404 PGRST202 on a
+--    function that should exist means the API schema cache is stale: run `notify pgrst, 'reload schema';`
+--    (or `select pg_notification_queue_usage();`) in the SQL editor and repeat.

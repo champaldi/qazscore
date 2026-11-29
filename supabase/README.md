@@ -26,10 +26,59 @@ npm run test:db
 ## Set up the hosted project (you do this; it needs your Supabase account)
 1. Create a project on the Free plan (no card). Region close to Kazakhstan, e.g. Frankfurt. Save the database password in your password manager, do not share it.
 2. Authentication -> Sign In / Providers: turn **off** "Allow new users to sign up". Keep Email enabled. Optionally turn off "Confirm email" if you create users with a password yourself.
-3. SQL Editor: paste and run the migration files **in order** (01 to 07). Each runs once; a project that already has 01-05 needs 06, then 07. Wrap each file in `begin;` ... `commit;` so a failure leaves nothing half-applied.
+3. SQL Editor: paste and run the migration files **in order** (01 to 07). Each runs once. A project that already has 01-05 follows "Rolling out 06 and 07" below instead (backup, preflight, one transaction per file, verification).
 4. SQL Editor: run `tests/hosted_smoke.sql` and compare with the expectations written in the file, then go through `tests/hosted_manual.sql` one block at a time.
 5. Project Settings -> API: copy the **Project URL** and the **anon public** key (safe to expose, protected by RLS). Never copy or share the `service_role` key.
 6. Create the first admin: Authentication -> Users -> Add user (your email, password, auto-confirm), then in the SQL editor: `select private.admin_make_admin('you@example.com');`
+
+## Backups (Free plan)
+The Free plan has no automatic backups ([docs](https://supabase.com/docs/guides/platform/backups)). Take a logical backup with the Supabase CLI before every migration ([docs](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)):
+- Needs Docker Desktop running (the CLI runs `pg_dump` in a container) and a CLI that accepts `--remote=<url>` (`--db-url` is deprecated).
+- Use the **Session pooler** connection string (dashboard -> Connect -> Session pooler). The direct connection is IPv6-only on Free.
+- Store the files **outside this repository**: `data.sql` contains `auth.users`, including password hashes.
+
+```powershell
+$env:SUPABASE_DB_URL = Read-Host -Prompt "Session pooler connection string"
+$dir = "$HOME\qazscore-backups\$(Get-Date -Format yyyy-MM-dd)"; New-Item -ItemType Directory -Force $dir
+npx supabase db dump --remote="$env:SUPABASE_DB_URL" -f "$dir\roles.sql" --role-only
+npx supabase db dump --remote="$env:SUPABASE_DB_URL" -f "$dir\schema.sql"
+npx supabase db dump --remote="$env:SUPABASE_DB_URL" -f "$dir\data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+Select-String -Path "$dir\data.sql" -Pattern '^COPY "?(public|auth)"?\.' | Select-Object -ExpandProperty Line
+```
+The last line should list `public.tests`, `public.attempts`, `auth.users` and the other tables. Not included: files in Storage (download any audio from the dashboard) and custom role passwords. Without Docker, use `pg_dump` from a PostgreSQL client of at least the server's major version.
+
+## Rolling out 06 and 07 (project that already has 01-05)
+1. **Backup** as above.
+2. **Preflight**, read-only, in the SQL editor: the "Preflight" section of `tests/hosted_smoke.sql` (P11-P14), plus checks 1, 2, 3, 5, 7, 9 for a baseline (check 4 shows 7 functions before 06). Stop on any unexpected result.
+3. **Apply 06** in one transaction. Paste the whole file, unchanged, between these lines and run it at once:
+   ```sql
+   begin;
+   set local lock_timeout = '5s';
+   set local statement_timeout = '120s';
+   -- contents of migrations/20261201000006_reading_beta.sql
+   commit;
+   ```
+   On any error run `rollback;` and check that no 06 object exists (smoke check 10 returns 0 rows). Then refresh the Data API schema cache in a separate query: `notify pgrst, 'reload schema';`.
+4. **Verify 06**: smoke checks 1, 2, 3 (0 rows), 4 (8 functions), 5 and P14, 10 (9 rows), 11 (0 rows), P11 (`item_responses` now listed in P11b).
+5. **Apply 07** the same way, then `notify pgrst, 'reload schema';`.
+6. **Verify 07**: smoke checks 1, 2, 3, 4 (10 functions), 10, 11, 12 (3 rows), P11a (still exactly `tests_select`, now with `pool`), then `tests/hosted_manual.sql` blocks C, D, E, L and the HTTP block M.
+7. Only then push the app.
+
+`lock_timeout` makes a migration fail fast instead of waiting behind live traffic; `ALTER TABLE` takes an exclusive lock on `tests`, `test_keys` and `attempts`. Migrations run in the SQL editor are not recorded in `supabase_migrations.schema_migrations`; before switching to `supabase db push`, run `supabase migration repair`.
+
+## Data API: schema cache and HTTP statuses
+After creating or changing a function, refresh the cache: `notify pgrst, 'reload schema';` ([docs](https://supabase.com/kb/troubleshooting/refresh-postgrest-schema)). A stale cache shows as `404 PGRST202` for a function that exists.
+
+| Raised by our functions | SQLSTATE | HTTP status |
+|---|---|---|
+| `test_not_found`, `attempt_not_found`, `item_not_found`, `test_not_ready`, `transfer_not_available` | P0002 | 500 |
+| `attempt_closed`, `deadline_passed`, `item_done`, `test_in_use` | 55000 | 500 |
+| `invalid_answers`, `invalid_evidence`, `use_check_item`, `not_guided` | 22023 | not in the documented table; confirm during block M |
+| `access_denied` | 42501 | 403 (signed in), 401 (no user) |
+| `not_authenticated` | 28000 | 403 |
+| Function missing or cache stale | PGRST202 | 404 |
+
+Status mapping: [PostgREST error codes](https://supabase.com/docs/guides/api/rest/postgrest-error-codes). A 500 carrying one of our messages is an expected refusal, not an outage; the app reads the message, not the status.
 
 ## Managing students (SQL editor, role `postgres`)
 ```sql
