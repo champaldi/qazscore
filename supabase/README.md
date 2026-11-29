@@ -31,6 +31,9 @@ npm run test:db
 5. Project Settings -> API: copy the **Project URL** and the **anon public** key (safe to expose, protected by RLS). Never copy or share the `service_role` key.
 6. Create the first admin: Authentication -> Users -> Add user (your email, password, auto-confirm), then in the SQL editor: `select private.admin_make_admin('you@example.com');`
 
+## Keepalive (Free plan)
+A Free project pauses after 7 days without activity. `.github/workflows/keepalive.yml` makes one read-only request a day: anon asks for `beta_requests`, and Postgres refuses with `42501`. That answer proves the database was reached, and nothing is read or written. Setup: GitHub -> Settings -> Secrets and variables -> Actions -> add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the anon or publishable key, never service_role), then Actions -> keepalive -> Run workflow once. GitHub turns off scheduled workflows after 60 days without a commit, so push something at least every two months or re-enable it in the Actions tab.
+
 ## Backups (Free plan)
 The Free plan has no automatic backups ([docs](https://supabase.com/docs/guides/platform/backups)). Take a logical backup with the Supabase CLI before every migration ([docs](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)):
 - Needs Docker Desktop running (the CLI runs `pg_dump` in a container) and a CLI that accepts `--remote=<url>` (`--db-url` is deprecated).

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:db": "node --test supabase/tests/security.test.mjs",
     "test:app": "node --test src/guard.test.mjs src/reading.test.mjs",
-    "test:content": "node --test scripts/load-reading.test.mjs"
+    "test:content": "node --test scripts/load-reading.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

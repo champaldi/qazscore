@@ -13,6 +13,8 @@ secrets/
 dist/
 build/
 *.log
+test-results/
+playwright-report/
 
 # OS & Editor
 .DS_Store

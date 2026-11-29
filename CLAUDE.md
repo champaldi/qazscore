@@ -43,6 +43,8 @@ Do not host Cambridge or leaked exam material publicly. Practice engine should r
 - Install: `npm install`; dev server: `npm run dev`; production build: `npm run build` (typecheck + `dist/`); serve the build: `npm run preview`.
 - App env: copy `.env.example` to `.env.local` (anon/publishable key only). App tests (mocked auth, no network): `npm run test:app`.
 - JS checks: `node --check public/script.js && node --check public/i18n.js`; types: `npm run typecheck`; database tests: `npm run test:db`.
+- Browser smoke test (Playwright, Chromium, against the `app-mock` server on port 5181, local only): `npm run test:e2e`; first run `npx playwright install chromium`.
+- `.github/workflows/keepalive.yml` pings the hosted project daily (needs the repo secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`; see `supabase/README.md`).
 
 ## Token & Model Optimization
 - **Model Routing**: Use Haiku subagents for code search (`Grep`/`Glob`), reading large sections, and syntax checks. Switch to planning mode (Opus) only for architectural TODO items (e.g. adding a new language or the backend/webhook integration). Stay on Sonnet for targeted layout and JS edits.
