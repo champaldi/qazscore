@@ -5,13 +5,14 @@ export type Auth =
   | { kind: "signed_out" }
   | { kind: "signed_in"; active: boolean };
 
-export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "reading_set" | "reading_guided" | "reading_review" | "listening" | "feedback";
+export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "reading_set" | "reading_guided" | "reading_review" | "listening" | "feedback" | "progress";
 
 const PRIVATE: Record<string, Screen> = {
   "/app/": "dashboard",
   "/app/reading": "reading",
   "/app/listening": "listening",
   "/app/feedback": "feedback",
+  "/app/progress": "progress",
 };
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const WITH_ID: [RegExp, Screen][] = [

@@ -26,6 +26,7 @@ function query(rows: () => Row[]) {
     eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), b),
     in: (k: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[k])), b),
     order: () => b,
+    limit: () => b, // shortcut: no row cap, the mock has a handful of rows
     maybeSingle: () => ((one = true), b),
     insert: () => Promise.resolve({ data: null, error: null }),
     then: (ok: (v: unknown) => unknown, fail: (e: unknown) => unknown) => {
@@ -69,7 +70,7 @@ export function createMockClient() {
       const code = correct || !norm(answers[it.id]) ? null : trapCode(it, answers[it.id]);
       return { id: it.id, correct, evidence_ok: t.level === 2 ? ev.some((x) => it.evidence.includes(x)) : null, error_code: code };
     });
-    Object.assign(a, { answers, evidence, status, raw: a.results.filter((r: Row) => r.correct).length, version: a.version + 1 });
+    Object.assign(a, { answers, evidence, status, raw: a.results.filter((r: Row) => r.correct).length, version: a.version + 1, submitted_at: new Date().toISOString() });
     persist();
   }
 
@@ -152,7 +153,10 @@ export function createMockClient() {
         const mine = responses.filter((r) => r.test_id === t.id && r.item_id === it.id);
         if (mine.some((r) => r.correct) || mine.length >= 2) return fail("item_done", "55000");
         const correct = norm(p.p_answer) === norm(it.answer);
-        responses.push({ user_id: UID, test_id: t.id, item_id: it.id, correct, try_no: mine.length + 1, elapsed_ms: p.p_elapsed_ms });
+        responses.push({
+          user_id: UID, test_id: t.id, item_id: it.id, correct, try_no: mine.length + 1, elapsed_ms: p.p_elapsed_ms,
+          evidence_ok: ev.some((x) => it.evidence.includes(x)), error_code: correct ? null : trapCode(it, p.p_answer), first_ever: mine.length === 0,
+        });
         persistResponses();
         if (mine.length === 0 && !correct) return ok({ try: 1, correct: false, done: false, hint: it.hint });
         let transfer = null;
@@ -198,7 +202,18 @@ export function createMockClient() {
     profiles: () => [{ id: UID, full_name: "Тестовый студент", role: "student", status: "active", access_until: null }],
     tests: () => tests.filter((t) => t.pool === "main"), // as the tests policy after migration 07
     attempts: () => attempts,
-    item_responses: () => responses,
+    // check_item tries plus one row per item of every closed attempt; the first answer to an item is first_ever
+    item_responses: () => {
+      const seen = new Set(responses.map((r) => `${r.test_id}#${r.item_id}`));
+      const fromAttempts = [...attempts].reverse().filter((a) => a.status !== "in_progress").flatMap((a) =>
+        a.results.map((r: Row) => {
+          const key = `${a.test_id}#${r.id}`;
+          const first_ever = !seen.has(key);
+          seen.add(key);
+          return { user_id: UID, test_id: a.test_id, item_id: r.id, attempt_id: a.id, correct: r.correct, evidence_ok: r.evidence_ok, error_code: r.error_code, first_ever };
+        }));
+      return [...responses, ...fromAttempts];
+    },
     feedback: () => [],
   };
   return {

@@ -71,6 +71,33 @@ export function pendingItems(c: Content, rows: ResponseRow[], testId: string): s
   return allItems(c).map((it) => it.id).filter((id) => !itemProgress(rows, testId, id).done);
 }
 
+/** One row of item_responses as the progress screen reads it. */
+export type StatRow = ResponseRow & { evidence_ok: boolean | null; error_code: string | null; first_ever: boolean };
+type Tally = { correct: number; total: number };
+
+/** Progress numbers from the student's own responses. Only first answers count (migration 06), so
+ *  Level 1 second tries and retaken sets do not inflate the score. Items of tests the student cannot
+ *  read (the transfer pool) count in the totals but not by type. */
+export function progressStats(rows: StatRow[], tests: { id: string; content: Content }[]) {
+  const typeOf = new Map<string, Group["type"]>();
+  for (const t of tests) for (const g of t.content.groups) for (const it of g.items) typeOf.set(`${t.id}#${it.id}`, g.type);
+  const first = rows.filter((r) => r.first_ever);
+  const tally = (rs: { correct: boolean }[]): Tally => ({ correct: rs.filter((r) => r.correct).length, total: rs.length });
+  const byType = Object.fromEntries(
+    (["tfng", "ynng", "headings"] as const).map((type) => [type, tally(first.filter((r) => typeOf.get(`${r.test_id}#${r.item_id}`) === type))]),
+  ) as Record<Group["type"], Tally>;
+  const withEvidence = first.filter((r) => r.evidence_ok !== null);
+  const counts = new Map<string, number>();
+  for (const r of first) if (!r.correct && r.error_code) counts.set(r.error_code, (counts.get(r.error_code) ?? 0) + 1);
+  const traps = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, count]) => ({ code, count }));
+  return {
+    ...tally(first),
+    byType,
+    evidence: { correct: withEvidence.filter((r) => r.evidence_ok).length, total: withEvidence.length },
+    traps,
+  };
+}
+
 /** Russian message for a failed RPC (Supabase returns the Postgres exception text as `message`). */
 export function rpcMessage(err: { code?: string; message?: string } | null | undefined): string {
   const m = err?.message ?? "";

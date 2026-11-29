@@ -3,6 +3,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { loginErrorMessage, resolveRoute, type Auth } from "./guard";
 import { GuidedSet } from "./GuidedScreen";
 import { Link } from "./Link";
+import { Progress } from "./ProgressScreen";
 import { ReadingList, ReadingReview, ReadingSet } from "./ReadingScreens";
 import { configError, supabase } from "./supabase";
 
@@ -88,6 +89,8 @@ function Shell({ db }: { db: SupabaseClient }) {
             <Dashboard email={session!.user.email ?? ""} profile={access!.profile!} navigate={navigate} />
           ) : route.screen === "feedback" ? (
             <Feedback db={db} uid={uid!} navigate={navigate} />
+          ) : route.screen === "progress" ? (
+            <Progress db={db} uid={uid!} navigate={navigate} />
           ) : route.screen === "reading" ? (
             <ReadingList db={db} uid={uid!} navigate={navigate} />
           ) : route.screen === "reading_set" ? (
@@ -210,6 +213,10 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
         <Link to="/app/reading" navigate={navigate} className="app-card app-tile">
           <h2>Reading</h2>
           <p className="app-muted">TRUE / FALSE / NOT GIVEN, YES / NO / NOT GIVEN и заголовки к абзацам.</p>
+        </Link>
+        <Link to="/app/progress" navigate={navigate} className="app-card app-tile">
+          <h2>Прогресс</h2>
+          <p className="app-muted">Сколько ты решил правильно и на каких ловушках чаще ошибаешься.</p>
         </Link>
         <Link to="/app/listening" navigate={navigate} className="app-card app-tile">
           <h2>Listening</h2>

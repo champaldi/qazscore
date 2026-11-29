@@ -130,6 +130,10 @@
   margin: 0;
 }
 
+.pg-card {
+  margin-top: 20px;
+}
+
 .app-soon {
   align-self: flex-start;
   margin-top: 8px;

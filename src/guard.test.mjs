@@ -21,6 +21,7 @@ test("signed-out visitors are sent to login from every private route", () => {
 
 test("active students reach the dashboard, both sections and feedback; login bounces them home", () => {
   assert.deepEqual(resolveRoute("/app/feedback", active), { screen: "feedback" });
+  assert.deepEqual(resolveRoute("/app/progress/", active), { screen: "progress" });
   assert.deepEqual(resolveRoute("/app", active), { screen: "dashboard" });
   assert.deepEqual(resolveRoute("/app/", active), { screen: "dashboard" });
   assert.deepEqual(resolveRoute("/app/reading", active), { screen: "reading" });

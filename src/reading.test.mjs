@@ -2,7 +2,7 @@
 //   npm run test:app
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCite, clockText, compactEvidence, itemProgress, pendingItems, rpcMessage, sentenceText, toggleEvidence, unansweredCount } from "./reading.ts";
+import { canCite, clockText, compactEvidence, itemProgress, pendingItems, progressStats, rpcMessage, sentenceText, toggleEvidence, unansweredCount } from "./reading.ts";
 
 const content = {
   domain: "natural-sciences",
@@ -61,4 +61,27 @@ test("RPC errors become plain Russian in the informal form", () => {
   for (const m of ["test_not_ready", "access_denied", "x"].map((message) => rpcMessage({ code: "1", message }))) {
     assert.doesNotMatch(m, /(?:^|\s)(Попробуйте|Обновите|Проверьте|Вы)\b|_/u, m);
   }
+});
+
+test("progress: first answers only, by type, transfer items in totals only, top traps", () => {
+  const row = (test_id, item_id, correct, more = {}) => ({ test_id, item_id, correct, evidence_ok: null, error_code: null, first_ever: true, ...more });
+  const rows = [
+    row("T", "1", false, { error_code: "ERR-A", evidence_ok: false }),
+    row("T", "1", true, { first_ever: false }), // second try: ignored
+    row("T", "2", true, { evidence_ok: true }),
+    row("T", "3", false, { error_code: "ERR-B" }),
+    row("X", "9", false, { error_code: "ERR-A" }), // transfer test the student cannot read
+  ];
+  const s = progressStats(rows, [{ id: "T", content }]);
+  assert.equal(s.total, 4);
+  assert.equal(s.correct, 1);
+  assert.deepEqual(s.byType, { tfng: { correct: 1, total: 2 }, ynng: { correct: 0, total: 0 }, headings: { correct: 0, total: 1 } });
+  assert.deepEqual(s.evidence, { correct: 1, total: 2 });
+  assert.deepEqual(s.traps, [{ code: "ERR-A", count: 2 }, { code: "ERR-B", count: 1 }]);
+});
+
+test("progress: empty input", () => {
+  const s = progressStats([], []);
+  assert.equal(s.total, 0);
+  assert.deepEqual(s.traps, []);
 });

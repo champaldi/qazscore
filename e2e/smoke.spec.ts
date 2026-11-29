@@ -17,4 +17,8 @@ test("start a Reading test, survive a reload, submit, see the review", async ({ 
   await page.getByRole("button", { name: "Завершить и проверить" }).click();
   await expect(page).toHaveURL(/\/app\/reading\/review\//);
   await expect(page.getByText(/Правильно: \d+ из \d+/)).toBeVisible();
+
+  await page.goto("/app/progress");
+  await expect(page.getByText("Всего правильно")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Последние задания" }).getByRole("link")).toHaveCount(1);
 });
