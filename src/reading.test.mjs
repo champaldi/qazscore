@@ -1,0 +1,47 @@
+// Pure Reading helpers. No network, no React.
+//   npm run test:app
+import test from "node:test";
+import assert from "node:assert/strict";
+import { canCite, clockText, compactEvidence, rpcMessage, sentenceText, toggleEvidence, unansweredCount } from "./reading.ts";
+
+const content = {
+  domain: "natural-sciences",
+  passage: { id: "P1", title: "t", paragraphs: [{ id: "A", sentences: [{ id: "A1", text: "First." }, { id: "A2", text: "Second." }] }] },
+  groups: [
+    { type: "tfng", instructions: "", items: [{ id: "1", stem: "s1" }, { id: "2", stem: "s2" }] },
+    { type: "headings", instructions: "", headings: [{ id: "i", text: "h" }], items: [{ id: "3", paragraph: "A" }] },
+  ],
+};
+
+test("evidence: toggles, and refuses a third sentence", () => {
+  assert.deepEqual(toggleEvidence([], "A1"), ["A1"]);
+  assert.deepEqual(toggleEvidence(["A1"], "A2"), ["A1", "A2"]);
+  assert.equal(toggleEvidence(["A1", "A2"], "A3"), null);
+  assert.deepEqual(toggleEvidence(["A1", "A2"], "A1"), ["A2"]); // removing always works
+});
+
+test("evidence: Headings items cite only their paragraph; empty lists are not saved", () => {
+  assert.equal(canCite({ id: "3", paragraph: "A" }, "A"), true);
+  assert.equal(canCite({ id: "3", paragraph: "A" }, "B"), false);
+  assert.equal(canCite({ id: "1", stem: "s" }, "B"), true);
+  assert.deepEqual(compactEvidence({ 1: ["A1"], 2: [] }), { 1: ["A1"] });
+});
+
+test("clock text and unanswered count", () => {
+  assert.equal(clockText(1200), "20:00");
+  assert.equal(clockText(65.9), "1:05");
+  assert.equal(clockText(-3), "0:00");
+  assert.equal(unansweredCount(content, { 1: "TRUE", 2: "  " }), 2);
+  assert.equal(sentenceText(content, "A2"), "Second.");
+  assert.equal(sentenceText(content, "Z9"), "Z9");
+});
+
+test("RPC errors become plain Russian in the informal form", () => {
+  assert.match(rpcMessage({ code: "P0002", message: "test_not_found" }), /не найдено/);
+  assert.match(rpcMessage({ code: "40001", message: "version_conflict" }), /другой вкладке/);
+  assert.match(rpcMessage({ message: "TypeError: Failed to fetch" }), /Нет связи/);
+  assert.match(rpcMessage({ code: "XX000", message: "boom" }), /Попробуй ещё раз/);
+  for (const m of ["test_not_ready", "access_denied", "x"].map((message) => rpcMessage({ code: "1", message }))) {
+    assert.doesNotMatch(m, /(?:^|\s)(Попробуйте|Обновите|Проверьте|Вы)\b|_/u, m);
+  }
+});

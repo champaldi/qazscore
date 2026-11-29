@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { loginErrorMessage, resolveRoute, type Auth } from "./guard";
+import { Link } from "./Link";
+import { ReadingList, ReadingReview, ReadingSet } from "./ReadingScreens";
 import { configError, supabase } from "./supabase";
 
 type Profile = { full_name: string; role: "student" | "admin"; status: "pending" | "active" | "suspended"; access_until: string | null };
@@ -85,8 +87,14 @@ function Shell({ db }: { db: SupabaseClient }) {
             <Dashboard email={session!.user.email ?? ""} profile={access!.profile!} navigate={navigate} />
           ) : route.screen === "feedback" ? (
             <Feedback db={db} uid={uid!} navigate={navigate} />
+          ) : route.screen === "reading" ? (
+            <ReadingList db={db} uid={uid!} navigate={navigate} />
+          ) : route.screen === "reading_set" ? (
+            <ReadingSet key={route.id} db={db} testId={route.id!} navigate={navigate} />
+          ) : route.screen === "reading_review" ? (
+            <ReadingReview key={route.id} db={db} attemptId={route.id!} navigate={navigate} />
           ) : (
-            <Placeholder skill={route.screen} navigate={navigate} />
+            <Placeholder navigate={navigate} />
           )}
         </Layout>
       );
@@ -199,7 +207,6 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
         <Link to="/app/reading" navigate={navigate} className="app-card app-tile">
           <h2>Reading</h2>
           <p className="app-muted">TRUE / FALSE / NOT GIVEN, YES / NO / NOT GIVEN и заголовки к абзацам.</p>
-          <span className="app-soon">Скоро</span>
         </Link>
         <Link to="/app/listening" navigate={navigate} className="app-card app-tile">
           <h2>Listening</h2>
@@ -229,16 +236,12 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
   );
 }
 
-function Placeholder({ skill, navigate }: { skill: "reading" | "listening"; navigate: (to: string) => void }) {
+function Placeholder({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="app-card">
-      <p className="eyebrow">{skill === "reading" ? "Reading" : "Listening"}</p>
-      <h1 className="app-h1">{skill === "reading" ? "Задания скоро появятся" : "Listening появится позже"}</h1>
-      <p className="section-subtitle">
-        {skill === "reading"
-          ? "Здесь будут задания с подсказками, практика и тренировочный тест с разбором ошибок. Мы сообщим, когда всё будет готово."
-          : "Мы добавим Listening, когда будут готовы аудиозаписи."}
-      </p>
+      <p className="eyebrow">Listening</p>
+      <h1 className="app-h1">Listening появится позже</h1>
+      <p className="section-subtitle">Мы добавим Listening, когда будут готовы аудиозаписи.</p>
       <div className="app-actions">
         <Link to="/app/" navigate={navigate} className="btn btn-lg btn-secondary">
           ← В кабинет
@@ -346,19 +349,6 @@ function Centered({ children }: { children: ReactNode }) {
     <main className="app-center">
       <div className="container">{children}</div>
     </main>
-  );
-}
-
-function Link({ to, navigate, className, children }: { to: string; navigate: (to: string) => void; className?: string; children: ReactNode }) {
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let the browser open new tabs
-    e.preventDefault();
-    navigate(to);
-  };
-  return (
-    <a href={to} className={className} onClick={onClick}>
-      {children}
-    </a>
   );
 }
 

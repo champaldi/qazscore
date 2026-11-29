@@ -5,7 +5,7 @@ export type Auth =
   | { kind: "signed_out" }
   | { kind: "signed_in"; active: boolean };
 
-export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "listening" | "feedback";
+export type Screen = "loading" | "login" | "blocked" | "dashboard" | "reading" | "reading_set" | "reading_review" | "listening" | "feedback";
 
 const PRIVATE: Record<string, Screen> = {
   "/app/": "dashboard",
@@ -13,16 +13,23 @@ const PRIVATE: Record<string, Screen> = {
   "/app/listening": "listening",
   "/app/feedback": "feedback",
 };
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const WITH_ID: [RegExp, Screen][] = [
+  [new RegExp(`^/app/reading/(${UUID})$`), "reading_set"],
+  [new RegExp(`^/app/reading/review/(${UUID})$`), "reading_review"],
+];
 
 /** Which screen a path shows for the current auth state, or where to redirect instead. */
-export function resolveRoute(path: string, auth: Auth): { screen: Screen } | { redirect: string } {
+export function resolveRoute(path: string, auth: Auth): { screen: Screen; id?: string } | { redirect: string } {
   const p = path.replace(/\/+$/, "") === "/app" ? "/app/" : path.replace(/\/+$/, "");
   if (auth.kind === "loading") return { screen: "loading" };
   if (p === "/app/login") return auth.kind === "signed_out" ? { screen: "login" } : { redirect: "/app/" };
-  const screen = PRIVATE[p];
+  const match = WITH_ID.map(([re, s]) => [p.match(re), s] as const).find(([m]) => m);
+  const screen = PRIVATE[p] ?? match?.[1];
   if (!screen) return { redirect: "/app/" };
   if (auth.kind === "signed_out") return { redirect: "/app/login" };
-  return auth.active ? { screen } : { screen: "blocked" };
+  if (!auth.active) return { screen: "blocked" };
+  return match ? { screen, id: match[0]![1] } : { screen };
 }
 
 /** True for keys that bypass RLS: new secret keys and legacy service_role JWTs. */
