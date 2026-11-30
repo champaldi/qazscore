@@ -280,25 +280,32 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
     }
   };
 
+  const words = content.passage.paragraphs.reduce((n, p) => n + p.sentences.reduce((m, s) => m + s.text.split(/\s+/).filter(Boolean).length, 0), 0);
+  const total = allItems(content).length;
+
   return (
     <div className="rd-run" style={textSize.style}>
-      <div className="rd-top">
-        <div className="rd-top-title">
-          <p className="eyebrow">{LEVEL_NAME[test.level]}</p>
-          <h1>{test.title}</h1>
-        </div>
-        <div className="rd-top-status">
-          {textSize.control}
-          {timed && (
-            <span className={`rd-timer${remaining < 120 ? " is-low" : ""}`} role="timer" aria-label="Осталось времени">
-              {clockText(remaining)}
+      <div className="rd-hud">
+        <div className="rd-top">
+          <div className="rd-top-title">
+            <span className="rd-tag">{LEVEL_NAME[test.level]}</span>
+            <h1>{test.title}</h1>
+            <span className="rd-meta">
+              {words} {plural(words, "слово", "слова", "слов")} · {total} {plural(total, "вопрос", "вопроса", "вопросов")}
             </span>
-          )}
-          <SaveStatus state={save} />
+          </div>
+          <div className="rd-top-status">
+            <SaveStatus state={save} />
+            {timed && (
+              <span className={`rd-timer${remaining < 120 ? " is-low" : ""}`} role="timer" aria-label="Осталось времени">
+                {clockText(remaining)}
+              </span>
+            )}
+            {textSize.control}
+          </div>
         </div>
+        <QuestionStrip items={allItems(content)} answers={answers} />
       </div>
-
-      <QuestionStrip items={allItems(content)} answers={answers} />
 
       <div className="rd-layout">
         <Passage content={content} citeFor={withEvidence ? activeItem : null} chosen={activeItem ? (evidence[activeItem.id] ?? []) : []} onPick={pick} />
@@ -390,6 +397,7 @@ export function QuestionStrip({ items, answers }: { items: Item[]; answers: Answ
   const done = items.filter((it) => answers[it.id]?.trim()).length;
   return (
     <nav className="rd-strip-wrap" aria-label="Вопросы">
+      <span className="rd-strip-label" aria-hidden="true">Вопросы</span>
       <ol className="rd-strip">
         {items.map((it) => {
           const on = Boolean(answers[it.id]?.trim());
@@ -403,6 +411,9 @@ export function QuestionStrip({ items, answers }: { items: Item[]; answers: Answ
         })}
       </ol>
       <div className="rd-progress">
+        <span className="rd-legend" aria-hidden="true">
+          <i className="is-done" /> есть ответ <i /> без ответа
+        </span>
         <progress max={items.length} value={done} aria-label="Вопросы с ответом" />
         <span>{done} из {items.length}</span>
       </div>

@@ -1399,3 +1399,137 @@
     display: none;
   }
 }
+
+/* ---- Reading HUD from the Stitch reference: tag, title, meta | save, timer, text size / question strip --- */
+
+.rd-tag,
+.rd-top .eyebrow {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.rd-top-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.rd-top-title h1 {
+  margin: 0;
+}
+
+.rd-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-top-status {
+  flex: none;
+}
+
+.rd-timer {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: 16px;
+}
+
+.rd-timer.is-low {
+  background: rgba(186, 26, 26, 0.1);
+}
+
+.rd-strip-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.rd-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rd-legend i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: #ffffff;
+}
+
+.rd-legend i.is-done {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.rd-legend i + i {
+  margin-left: 6px;
+}
+
+@media (min-width: 861px) {
+  .rd-hud {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-bottom: 16px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    box-shadow: var(--shadow-card);
+  }
+
+  .rd-hud .rd-top {
+    position: static;
+    margin: 0;
+    padding: 12px 16px;
+    background: transparent;
+  }
+
+  .rd-hud .rd-strip-wrap {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 10px 16px;
+  }
+
+  .rd-hud .rd-strip {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rd-hud .rd-chip {
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .rd-hud .rd-progress {
+    flex: none;
+  }
+}
+
+/* Phone: the title bar alone stays sticky; the strip scrolls with the page. */
+@media (max-width: 860px) {
+  .rd-hud {
+    display: contents;
+  }
+
+  .rd-strip-label,
+  .rd-legend {
+    display: none;
+  }
+}
