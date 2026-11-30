@@ -21,6 +21,16 @@ export const OPTIONS: Record<"tfng" | "ynng", string[]> = {
   ynng: ["YES", "NO", "NOT GIVEN"],
 };
 
+/** One-line meaning of each answer label (TFNG Methodology v3.4, section 1.1), shown at Levels 1-2 only. */
+export const OPTION_MEANING: Record<"tfng" | "ynng", Record<string, string>> = {
+  tfng: { TRUE: "текст подтверждает", FALSE: "текст противоречит", "NOT GIVEN": "в тексте нет информации" },
+  ynng: { YES: "совпадает с мнением автора", NO: "противоречит мнению автора", "NOT GIVEN": "мнение автора неизвестно" },
+};
+
+/** Passage text sizes in px (A− / A+); index 1 is the default. */
+export const TEXT_SIZES = [15, 17, 19, 21];
+export const clampSize = (i: number) => Math.min(TEXT_SIZES.length - 1, Math.max(0, Number.isInteger(i) ? i : 1));
+
 /** Students select at most this many sentences per item (enforced again by the database). */
 export const EVIDENCE_MAX = 2;
 
