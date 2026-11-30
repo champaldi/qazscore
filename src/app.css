@@ -1226,3 +1226,176 @@
     width: 100%;
   }
 }
+
+/* ---- App shell from the Stitch reference: sidebar + content (palette stays green) ----------------- */
+
+.app-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.app-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-page);
+}
+
+.app-side ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.app-side-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-side-link:hover {
+  background: var(--bg-alt);
+  color: var(--text-primary);
+}
+
+.app-side-link.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app-side-soon {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-warm);
+}
+
+.app-side-user {
+  display: none;
+}
+
+.app-content {
+  min-width: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 960px) {
+  .app-body {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .app-side {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: calc(100vh - 61px);
+    padding: 24px 16px;
+    border-right: 1px solid var(--border-light);
+    border-bottom: 0;
+  }
+
+  .app-side ul {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .app-side-link {
+    min-height: 40px;
+  }
+
+  .app-side-user {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: auto 0 0;
+    padding: 12px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .app-side-user span {
+    color: var(--text-secondary);
+  }
+
+  .app-content {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* ---- Answer cards (Stitch "Reading Query Items"): meaning on the left, option letter on the right -- */
+
+.rd-options.is-explained .rd-opt {
+  justify-content: space-between;
+  border-width: 1px;
+  background: #ffffff;
+}
+
+.rd-options.is-explained .rd-opt:hover {
+  background: var(--bg-alt);
+}
+
+.rd-options.is-explained .rd-opt.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.rd-opt-key {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Passage paragraph markers read as [A] locators */
+.rd-para-id {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+/* Phone: the Guided action row sticks to the bottom like the reference's action sheet. */
+@media (max-width: 860px) {
+  .rd-layout.is-guided .rd-group > .app-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 16px -4px 0;
+    padding: 12px 4px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff 30%);
+  }
+}
+
+.rd-opt-key {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .rd-opt-key-w {
+    display: none;
+  }
+}

@@ -421,13 +421,14 @@ export function AnswerInput({ group, item, value, onChange, disabled = false, ex
   }
   return (
     <div className={`rd-options${explain ? " is-explained" : ""}`} role="radiogroup" aria-label={`Ответ на вопрос ${item.id}`}>
-      {OPTIONS[group.type].map((o) => (
+      {OPTIONS[group.type].map((o, i) => (
         <label key={o} className={`rd-opt${value === o ? " is-on" : ""}`}>
           <input type="radio" name={`q-${item.id}`} value={o} checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
           <span className="rd-opt-text">
             <span className="rd-opt-label">{o}</span>
             {explain && <span className="rd-opt-sub">{OPTION_MEANING[group.type as "tfng" | "ynng"][o]}</span>}
           </span>
+          {explain && <span className="rd-opt-key" aria-hidden="true"><span className="rd-opt-key-w">Вариант </span>{String.fromCharCode(65 + i)}</span>}
         </label>
       ))}
     </div>

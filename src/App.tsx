@@ -85,7 +85,7 @@ function Shell({ db }: { db: SupabaseClient }) {
       return <Blocked access={access!} onSignOut={signOut} />;
     default:
       return (
-        <Layout email={session!.user.email ?? ""} profile={access!.profile} onSignOut={signOut} navigate={navigate}>
+        <Layout email={session!.user.email ?? ""} profile={access!.profile} path={path} onSignOut={signOut} navigate={navigate}>
           {route.screen === "dashboard" ? (
             <Dashboard email={session!.user.email ?? ""} profile={access!.profile!} navigate={navigate} />
           ) : route.screen === "feedback" ? (
@@ -184,7 +184,18 @@ function Blocked({ access, onSignOut }: { access: Access; onSignOut: () => void 
   );
 }
 
-function Layout(props: { email: string; profile: Profile | null; onSignOut: () => void; navigate: (to: string) => void; children: ReactNode }) {
+// Sidebar items; the first match by path prefix is active (Обзор only on the exact dashboard path).
+const NAV = [
+  { to: "/app/", label: "Обзор", exact: true },
+  { to: "/app/reading", label: "Reading" },
+  { to: "/app/theory", label: "Теория" },
+  { to: "/app/progress", label: "Прогресс" },
+  { to: "/app/listening", label: "Listening", soon: true },
+];
+
+function Layout(props: { email: string; profile: Profile | null; path: string; onSignOut: () => void; navigate: (to: string) => void; children: ReactNode }) {
+  const here = props.path.replace(/\/+$/, "") || "/";
+  const active = (n: (typeof NAV)[number]) => (n.exact ? here === "/app" : here === n.to || here.startsWith(`${n.to}/`));
   return (
     <div className="app-page">
       <header className="app-bar">
@@ -203,7 +214,25 @@ function Layout(props: { email: string; profile: Profile | null; onSignOut: () =
           </div>
         </div>
       </header>
-      <main className="container app-main">{props.children}</main>
+      <div className="app-body">
+        <nav className="app-side" aria-label="Разделы">
+          <ul>
+            {NAV.map((n) => (
+              <li key={n.to}>
+                <Link to={n.to} navigate={props.navigate} className={`app-side-link${active(n) ? " is-active" : ""}`}>
+                  {n.label}
+                  {n.soon && <span className="app-side-soon">позже</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="app-side-user">
+            <b>{props.profile?.full_name || "Студент"}</b>
+            <span>{props.email}</span>
+          </p>
+        </nav>
+        <main className="app-main app-content">{props.children}</main>
+      </div>
     </div>
   );
 }
