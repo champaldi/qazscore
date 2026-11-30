@@ -1533,3 +1533,72 @@
     display: none;
   }
 }
+
+/* Usability: keep the sticky HUD one fixed height so the sticky passage never slides under it. */
+@media (min-width: 861px) {
+  .rd-hud .rd-top-title {
+    flex-wrap: nowrap;
+  }
+
+  .rd-hud .rd-top-title h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rd-hud .rd-tag,
+  .rd-hud .rd-meta {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .rd-hud .rd-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .rd-hud ~ .rd-layout .rd-passage {
+    top: 140px;
+    max-height: calc(100vh - 156px);
+  }
+}
+
+/* Usability on phones: a compact sticky title bar and 44px touch targets. */
+@media (max-width: 860px) {
+  .rd-top .rd-tag,
+  .rd-top .rd-meta {
+    display: none;
+  }
+
+  .rd-top h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rd-top-title {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .rd-size-btn,
+  .rd-run .btn-sm,
+  .app-bar-user .btn-sm {
+    min-height: 44px;
+  }
+
+  .app-bar-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .app-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
