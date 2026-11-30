@@ -19,6 +19,37 @@ type Done = {
   evidence_ok: boolean; error_code: string | null; explain: Explain; transfer: { test_id: string; item_id: string } | null;
 };
 
+type DotState = "first" | "second" | "miss" | "now" | "todo";
+
+// View-only progress: first-try, second-try, missed, current, ahead.
+function dotState(rows: ResponseRow[], testId: string, itemId: string, currentId: string | null): DotState {
+  const mine = rows.filter((r) => r.test_id === testId && r.item_id === itemId);
+  if (mine.length && itemProgress(rows, testId, itemId).done) {
+    return mine.some((r) => r.correct) ? (mine.length === 1 ? "first" : "second") : "miss";
+  }
+  return itemId === currentId ? "now" : "todo";
+}
+
+const DOT_LABEL: Record<DotState, string> = {
+  first: "с первой попытки", second: "со второй попытки", miss: "не получилось", now: "текущий", todo: "впереди",
+};
+
+function GuidedDots({ items, rows, testId, currentId }: { items: Item[]; rows: ResponseRow[]; testId: string; currentId: string | null }) {
+  return (
+    <ol className="gd-dots" aria-label="Прогресс набора">
+      {items.map((it) => {
+        const st = dotState(rows, testId, it.id, currentId);
+        return (
+          <li key={it.id} className={`gd-dot is-${st}`} aria-current={st === "now" ? "step" : undefined}>
+            <span aria-hidden="true">{it.id}</span>
+            <span className="sr-only">Вопрос {it.id}: {DOT_LABEL[st]}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; uid: string; testId: string; navigate: Nav }) {
   const [main, setMain] = useState<SetData>();
   const [rows, setRows] = useState<ResponseRow[]>([]); // own responses for the main set
@@ -148,7 +179,8 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
         <p className="eyebrow">{LEVEL_NAME[1]}</p>
         <h1 className="app-h1">Набор пройден</h1>
         <p className="section-subtitle">{main.title}</p>
-        <p className="rd-score-num">С первой попытки: {firstTry} из {items.length}</p>
+        <p className="rd-score-num gd-score"><span>{firstTry}</span> из {items.length} с первой попытки</p>
+        <GuidedDots items={items} rows={rows} testId={main.id} currentId={null} />
         {theory.length > 0 && (
           <div className="th-backlinks">
             <p className="rd-sub">Повтори теорию к этому набору</p>
@@ -175,6 +207,12 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
     setNote("");
     setEvidence(nextIds);
   };
+  const steps = [
+    { label: "Ответ", ok: Boolean(answer) || locked },
+    { label: "Подтверждение", ok: evidence.length > 0 || locked },
+    { label: "Проверка", ok: locked },
+  ];
+  const missing = !answer ? "Выбери ответ" : evidence.length === 0 ? "Выбери предложение в тексте" : "";
   const moreItems = pendingItems(main.content, rows, main.id).length > 0;
   const offer = result?.done && !current.transfer ? result.transfer : null;
 
@@ -191,9 +229,20 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
         <div className="rd-top-status">{textSize.control}</div>
       </div>
 
+      {!current.transfer && (
+        <GuidedDots items={allItems(main.content)} rows={rows} testId={main.id} currentId={item.id} />
+      )}
+
       <div className="rd-layout is-guided">
         <section className="app-card rd-group" aria-label="Вопрос">
           {current.transfer && !result && <p className="rd-callout">Давай попробуем похожий вопрос.</p>}
+          <ol className="gd-steps" aria-label="Шаги">
+            {steps.map((st, i) => (
+              <li key={st.label} className={st.ok ? "is-ok" : undefined}>
+                <span className="gd-step-n" aria-hidden="true">{st.ok ? "✓" : i + 1}</span>{st.label}
+              </li>
+            ))}
+          </ol>
           <p className="rd-instr">{group.instructions}</p>
           {group.type === "headings" && (
             <ul className="rd-headings">{group.headings?.map((h) => <li key={h.id}><b>{h.id}</b> {h.text}</li>)}</ul>
@@ -210,16 +259,23 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
               </p>
               {note && <p className="field-error" role="alert">{note}</p>}
               {evidence.length > 0 && (
-                <ul className="rd-chosen" aria-label="Выбранные предложения">{evidence.map((id) => <li key={id}>{sentenceText(set.content, id)}</li>)}</ul>
+                <ul className="gd-chips" aria-label="Выбранные предложения">
+                  {evidence.map((id) => (
+                    <li key={id}>
+                      <span>{sentenceText(set.content, id)}</span>
+                      <button type="button" className="gd-chip-x" onClick={() => pick(id)} aria-label="Убрать предложение">×</button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}
 
           {current.tries === 1 && !result && (
-            <p className="rd-callout">Вторая попытка: прошлый ответ был неверным. Проверь ответ и предложение ещё раз.</p>
+            <p className="rd-callout gd-retry">Вторая попытка: прошлый ответ был неверным. Проверь ответ и предложение ещё раз.</p>
           )}
           {result && !result.done && (
-            <div className="rd-callout" role="status">
+            <div className="rd-callout gd-hint" role="status">
               <p><b>Почти. Вот подсказка.</b></p>
               <p>{result.hint}</p>
               <p className="app-muted">Попробуй ещё раз: можно изменить ответ и предложения.</p>
@@ -233,13 +289,11 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
               </button>
             </div>
           )}
-          {!locked && (!answer || evidence.length === 0) && (
-            <p className="app-muted rd-hint">Чтобы проверить, выбери ответ и хотя бы одно предложение.</p>
-          )}
+          {!locked && missing && <p className="app-muted rd-hint" role="status">{missing}, чтобы проверить.</p>}
           {error && <p className="field-error" role="alert">{error}</p>}
 
           {result?.done && (
-            <div className="rd-result" role="status">
+            <div className={`rd-result gd-result ${result.correct ? "is-ok" : "is-miss"}`} role="status">
               <h2>{result.correct ? "Верно!" : "Неверно"}</h2>
               <ItemFeedback
                 group={group} content={set.content} correct={result.correct} given={answer} accepted={result.accepted}
