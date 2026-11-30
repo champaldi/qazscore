@@ -47,16 +47,38 @@
   <main id="main">
     <!-- Hero -->
     <section id="overview" class="hero">
-      <div class="container hero-inner">
-        <p class="eyebrow reveal" data-i18n="heroEyebrow">Бесплатная бета · IELTS Listening и Reading</p>
-        <h1 class="hero-title reveal" data-i18n="heroT1">IELTS Listening и Reading: гайды, разбор ошибок и тесты на время</h1>
-        <p class="hero-subtitle reveal" data-i18n="heroSub">Для тех, кто сдаёт впервые. Объяснения на русском и казахском. Бесплатно в бете.</p>
-        <div class="hero-cta reveal">
-          <button type="button" id="openDiagnosticBtn" class="btn btn-lg btn-primary" data-i18n="heroCta2">Пройти мини-тест за 2 минуты</button>
-          <a href="#join" class="btn btn-lg btn-secondary" data-i18n="heroCta1">Вступить в бету</a>
-          <a href="#guides" class="btn btn-lg btn-link"><span data-i18n="heroCta3">Что внутри</span> <span aria-hidden="true">›</span></a>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal" data-i18n="heroEyebrow">Бесплатная бета · IELTS Listening и Reading</p>
+          <h1 class="hero-title reveal" data-i18n="heroT1">IELTS Listening и Reading: гайды, разбор ошибок и тесты на время</h1>
+          <p class="hero-subtitle reveal" data-i18n="heroSub">Для тех, кто сдаёт впервые. Объяснения на русском и казахском. Бесплатно в бете.</p>
+          <div class="hero-cta reveal">
+            <button type="button" id="openDiagnosticBtn" class="btn btn-lg btn-primary" data-i18n="heroCta2">Пройти мини-тест за 2 минуты</button>
+            <a href="#join" class="btn btn-lg btn-secondary" data-i18n="heroCta1">Вступить в бету</a>
+            <a href="#guides" class="btn btn-lg btn-link"><span data-i18n="heroCta3">Что внутри</span> <span aria-hidden="true">›</span></a>
+          </div>
+          <a href="#author" class="author-pill reveal">
+            <span class="author-pill-name" data-i18n="heroAuthorName">Автор: Алдияр</span>
+            <span class="author-pill-score"><span data-i18n="heroAuthorSkill">Reading</span> <b>7.0 → 8.5</b></span>
+            <span class="author-pill-meta" data-i18n="heroAuthorYears">IELTS 2023 → 2026</span>
+          </a>
         </div>
-        <p class="author-line reveal"><a href="#author" data-i18n="heroAuthor">Автор: Алдияр · IELTS 2023: Listening 8, Reading 7 → 2026: Listening 8, Reading 8.5</a></p>
+
+        <figure class="pv reveal" aria-labelledby="pvCap">
+          <div class="pv-top">
+            <span class="pv-tag" data-i18n="pvTag">Reading · TRUE / FALSE / NOT GIVEN</span>
+            <span class="pv-step" data-i18n="pvStep">Вопрос 1 из 5</span>
+          </div>
+          <p class="pv-passage" lang="en">The city library extended its opening hours in 2019. <mark>Visitor numbers rose by almost a third in the following year.</mark></p>
+          <p class="pv-q" lang="en"><span class="pv-num">1</span>Visitor numbers doubled after the library extended its hours.</p>
+          <ul class="pv-opts" aria-hidden="true">
+            <li><span class="pv-radio"></span><b>TRUE</b><span data-i18n="pvTrue">текст подтверждает</span></li>
+            <li class="is-picked"><span class="pv-radio"></span><b>FALSE</b><span data-i18n="pvFalse">текст противоречит</span></li>
+            <li><span class="pv-radio"></span><b>NOT GIVEN</b><span data-i18n="pvNg">в тексте нет информации</span></li>
+          </ul>
+          <p class="pv-badge"><b data-i18n="pvOk">Верно</b> <span data-i18n="pvWhy">В тексте «почти на треть», а не «вдвое»: утверждение противоречит тексту.</span></p>
+          <figcaption id="pvCap" class="pv-cap" data-i18n="pvCap">Так выглядит разбор вопроса в тренажёре</figcaption>
+        </figure>
       </div>
     </section>
 
