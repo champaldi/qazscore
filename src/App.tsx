@@ -218,16 +218,19 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
         <Link to="/app/reading" navigate={navigate} className="app-card app-tile">
           <h2>Reading</h2>
           <p className="app-muted">TRUE / FALSE / NOT GIVEN, YES / NO / NOT GIVEN и заголовки к абзацам.</p>
+          <span className="app-go" aria-hidden="true">Открыть →</span>
         </Link>
         <Link to="/app/theory" navigate={navigate} className="app-card app-tile">
           <h2>Теория</h2>
           <p className="app-muted">Как решать TRUE / FALSE / NOT GIVEN: алгоритм, навыки, примеры и ловушки.</p>
+          <span className="app-go" aria-hidden="true">Открыть →</span>
         </Link>
         <Link to="/app/progress" navigate={navigate} className="app-card app-tile">
           <h2>Прогресс</h2>
           <p className="app-muted">Сколько ты решил правильно и на каких ловушках чаще ошибаешься.</p>
+          <span className="app-go" aria-hidden="true">Открыть →</span>
         </Link>
-        <Link to="/app/listening" navigate={navigate} className="app-card app-tile">
+        <Link to="/app/listening" navigate={navigate} className="app-card app-tile is-soon">
           <h2>Listening</h2>
           <p className="app-muted">Появится позже.</p>
           <span className="app-soon">Позже</span>

@@ -12,6 +12,16 @@ type AttemptRow = { id: string; test_id: string; raw: number | null; submitted_a
 const TYPE_NAME = { tfng: "TRUE / FALSE / NOT GIVEN", ynng: "YES / NO / NOT GIVEN", headings: "Заголовки к абзацам" } as const;
 const pct = (correct: number, total: number) => `${correct} из ${total} (${Math.round((100 * correct) / total)}%)`;
 
+function Bar({ label, correct, total }: { label: string; correct: number; total: number }) {
+  return (
+    <li className="pg-row">
+      <span>{label}</span>
+      <progress value={correct} max={total} aria-label={label} />
+      <b>{pct(correct, total)}</b>
+    </li>
+  );
+}
+
 export function Progress({ db, uid, navigate }: { db: SupabaseClient; uid: string; navigate: Nav }) {
   const [data, setData] = useState<{ rows: StatRow[]; tests: TestRow[]; attempts: AttemptRow[] } | { error: string }>();
 
@@ -56,28 +66,19 @@ export function Progress({ db, uid, navigate }: { db: SupabaseClient; uid: strin
       <section className="app-card app-profile pg-card" aria-labelledby="pg-total">
         <h2 id="pg-total">Ответы</h2>
         <p className="app-muted">Считаем только первый ответ на каждый вопрос.</p>
-        <dl>
-          <dt>Всего правильно</dt>
-          <dd>{pct(s.correct, s.total)}</dd>
+        <p className="pg-big"><span>{Math.round((100 * s.correct) / s.total)}%</span> {s.correct} из {s.total} правильно</p>
+        <ul className="pg-rows">
           {(Object.keys(TYPE_NAME) as (keyof typeof TYPE_NAME)[]).filter((k) => s.byType[k].total > 0).map((k) => (
-            <Fragment key={k}>
-              <dt>{TYPE_NAME[k]}</dt>
-              <dd>{pct(s.byType[k].correct, s.byType[k].total)}</dd>
-            </Fragment>
+            <Bar key={k} label={TYPE_NAME[k]} {...s.byType[k]} />
           ))}
-          {s.evidence.total > 0 && (
-            <>
-              <dt>Подтверждение в тексте</dt>
-              <dd>{pct(s.evidence.correct, s.evidence.total)}</dd>
-            </>
-          )}
-        </dl>
+          {s.evidence.total > 0 && <Bar label="Подтверждение в тексте" {...s.evidence} />}
+        </ul>
       </section>
 
       {s.traps.length > 0 && (
         <section className="app-card app-profile pg-card" aria-labelledby="pg-traps">
           <h2 id="pg-traps">Где ты чаще ошибаешься</h2>
-          <dl>
+          <dl className="pg-traps">
             {s.traps.map((t) => (
               <Fragment key={t.code}>
                 <dt>{errorTitle(t.code) ?? "Другая ошибка"}</dt>
