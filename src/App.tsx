@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { loginErrorMessage, resolveRoute, type Auth } from "./guard";
 import { GuidedSet } from "./GuidedScreen";
+import { TheoryIndex, TheoryPage } from "./TheoryScreen";
 import { Link } from "./Link";
 import { Progress } from "./ProgressScreen";
 import { ReadingList, ReadingReview, ReadingSet } from "./ReadingScreens";
@@ -97,6 +98,10 @@ function Shell({ db }: { db: SupabaseClient }) {
             <ReadingSet key={route.id} db={db} testId={route.id!} navigate={navigate} />
           ) : route.screen === "reading_guided" ? (
             <GuidedSet key={route.id} db={db} uid={uid!} testId={route.id!} navigate={navigate} />
+          ) : route.screen === "theory" ? (
+            <TheoryIndex navigate={navigate} />
+          ) : route.screen === "theory_page" ? (
+            <TheoryPage key={route.id} db={db} id={route.id!} navigate={navigate} />
           ) : route.screen === "reading_review" ? (
             <ReadingReview key={route.id} db={db} attemptId={route.id!} navigate={navigate} />
           ) : (
@@ -213,6 +218,10 @@ function Dashboard({ email, profile, navigate }: { email: string; profile: Profi
         <Link to="/app/reading" navigate={navigate} className="app-card app-tile">
           <h2>Reading</h2>
           <p className="app-muted">TRUE / FALSE / NOT GIVEN, YES / NO / NOT GIVEN и заголовки к абзацам.</p>
+        </Link>
+        <Link to="/app/theory" navigate={navigate} className="app-card app-tile">
+          <h2>Теория</h2>
+          <p className="app-muted">Как решать TRUE / FALSE / NOT GIVEN: алгоритм, навыки, примеры и ловушки.</p>
         </Link>
         <Link to="/app/progress" navigate={navigate} className="app-card app-tile">
           <h2>Прогресс</h2>

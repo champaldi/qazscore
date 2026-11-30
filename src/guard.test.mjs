@@ -76,3 +76,14 @@ test("student-facing messages use \"ты\" and no developer terms", () => {
     assert.doesNotMatch(m, /администратор|provider|email_|service_role|VITE_/i, m);
   }
 });
+
+test("theory routes: the list and a page by id, behind the same guard", () => {
+  assert.deepEqual(resolveRoute("/app/theory", active), { screen: "theory" });
+  assert.deepEqual(resolveRoute("/app/theory/sk-scope/", active), { screen: "theory_page", id: "sk-scope" });
+  assert.deepEqual(resolveRoute("/app/theory/false-vs-not-given", active), { screen: "theory_page", id: "false-vs-not-given" });
+  assert.deepEqual(resolveRoute("/app/theory/tfng", inactive), { screen: "blocked" });
+  assert.deepEqual(resolveRoute("/app/theory", out), { redirect: "/app/login" });
+  for (const bad of ["/app/theory/SK-SCOPE", "/app/theory/a", "/app/theory/x/y", "/app/theory/../reading"]) {
+    assert.deepEqual(resolveRoute(bad, active), { redirect: "/app/" }, bad);
+  }
+});
