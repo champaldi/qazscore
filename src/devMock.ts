@@ -42,6 +42,7 @@ export function createMockClient() {
   const tests = ([l2, l3, l1, l1t] as unknown as RawSet[]).map((s, i) => ({
     id: `00000000-0000-4000-8000-00000000000${i + 1}`,
     slug: s.slug,
+    published: true, // every mock test counts as published (screens filter on it)
     title: s.title,
     level: s.level,
     pool: s.pool,

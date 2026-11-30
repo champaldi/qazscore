@@ -657,3 +657,53 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Theory pages (TheoryScreen.tsx) */
+.th-page {
+  max-width: 760px;
+}
+.th-h2 {
+  margin: 2rem 0 0.6rem;
+  font-size: 1.35rem;
+}
+.th-h3 {
+  margin: 1.4rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+.th-p,
+.th-list {
+  line-height: 1.65;
+}
+.th-list {
+  padding-left: 1.4rem;
+}
+.th-list li + li {
+  margin-top: 0.35rem;
+}
+.th-quote {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-alt);
+  font-style: italic;
+}
+.th-practice {
+  list-style: none;
+  padding: 0;
+  margin: 0.8rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.th-related {
+  margin-top: 2rem;
+}
+.th-related ul,
+.th-backlinks ul {
+  padding-left: 1.2rem;
+  line-height: 1.7;
+}
+.th-backlinks {
+  margin-top: 1rem;
+}

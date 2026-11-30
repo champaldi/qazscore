@@ -25,3 +25,12 @@ Thumbs.db
 # Local AI tooling (per-developer config and installed skills)
 .claude/
 skills-lock.json
+
+# Private Reading content (public repo): answer keys, explanations, Cambridge research
+/content/sets/
+/research/
+/load.sql
+
+# Private working notes
+/HANDOFF.md
+/BETA_LAUNCH_READINESS.md

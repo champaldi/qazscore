@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "./Link";
 import { AnswerInput, ItemFeedback, Passage, type Explain, type Nav } from "./ReadingScreens";
+import { PAGES } from "./TheoryScreen";
+import { pageForError, pagesForSet } from "./theory";
 import {
   EVIDENCE_MAX, LEVEL_NAME, allItems, itemProgress, pendingItems, rpcMessage, sentenceText, toggleEvidence,
   type Content, type Group, type Item, type ResponseRow,
 } from "./reading";
 
-type SetData = { id: string; title: string; content: Content };
+type SetData = { id: string; title: string; content: Content; slug?: string };
 type Current = { set: SetData; item: Item; group: Group; transfer: boolean; tries: number };
 type Hint = { try: 1; correct: false; done: false; hint: string };
 type Done = {
@@ -31,7 +33,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
   const shownAt = useRef(Date.now());
 
   const loadSet = async (id: string) => {
-    const { data, error } = await db.from("tests").select("id, title, level, content").eq("id", id).maybeSingle();
+    const { data, error } = await db.from("tests").select("id, slug, title, level, content").eq("id", id).maybeSingle();
     if (error || !data) throw error ?? { code: "P0002", message: "test_not_found" };
     return data as SetData & { level: number };
   };
@@ -132,6 +134,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
     );
   }
   if (!main) return <p className="section-subtitle" role="status">Загрузка…</p>;
+  const theory = pagesForSet(PAGES, main.slug ?? "");
 
   if (finished) {
     const items = allItems(main.content);
@@ -145,6 +148,14 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
         <h1 className="app-h1">Набор пройден</h1>
         <p className="section-subtitle">{main.title}</p>
         <p className="rd-score-num">С первой попытки: {firstTry} из {items.length}</p>
+        {theory.length > 0 && (
+          <div className="th-backlinks">
+            <p className="rd-sub">Повтори теорию к этому набору</p>
+            <ul>
+              {theory.map((p) => <li key={p.id}><Link to={`/app/theory/${p.id}`} navigate={navigate}>{p.title}</Link></li>)}
+            </ul>
+          </div>
+        )}
         <div className="app-actions">
           <Link to="/app/reading" navigate={navigate} className="btn btn-lg btn-primary">К заданиям</Link>
         </div>
@@ -172,6 +183,9 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
         <div className="rd-top-title">
           <p className="eyebrow">{current.transfer ? "Похожий вопрос на новом тексте" : `${LEVEL_NAME[1]} · вопрос ${position} из ${total}`}</p>
           <h1>{current.transfer ? set.title : main.title}</h1>
+          {theory[0] && (
+            <Link to={`/app/theory/${theory[0].id}`} navigate={navigate} className="app-bar-link">Как решать такие задания →</Link>
+          )}
         </div>
       </div>
 
@@ -230,6 +244,14 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
                 errorCode={result.error_code} explain={result.explain}
                 givenEvidence={result.given_evidence} keyEvidence={result.key_evidence} evidenceOk={result.evidence_ok} verdict={false}
               />
+              {pageForError(PAGES, result.error_code) && (
+                <p className="th-backlinks">
+                  Разберись в теме:{" "}
+                  <Link to={`/app/theory/${pageForError(PAGES, result.error_code)!.id}`} navigate={navigate}>
+                    {pageForError(PAGES, result.error_code)!.title}
+                  </Link>
+                </p>
+              )}
               <div className="app-actions">
                 <button className="btn btn-lg btn-primary" onClick={() => void next()}>
                   {offer ? "Похожий вопрос →" : moreItems ? "Следующий вопрос →" : "Завершить набор"}
