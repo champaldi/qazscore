@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "./Link";
-import { AnswerInput, ItemFeedback, Passage, useTextSize, type Explain, type Nav } from "./ReadingScreens";
+import { AnswerInput, ItemFeedback, Passage, plural, useTextSize, type Explain, type Nav } from "./ReadingScreens";
 import { PAGES } from "./TheoryScreen";
 import { pageForError, pagesForSet } from "./theory";
 import {
@@ -207,6 +207,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
     setNote("");
     setEvidence(nextIds);
   };
+  const words = set.content.passage.paragraphs.reduce((n, p) => n + p.sentences.reduce((m, s) => m + s.text.split(/\s+/).filter(Boolean).length, 0), 0);
   const steps = [
     { label: "Ответ", ok: Boolean(answer) || locked },
     { label: "Подтверждение", ok: evidence.length > 0 || locked },
@@ -218,20 +219,29 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
 
   return (
     <div className="rd-run" style={textSize.style}>
-      <div className="rd-top">
-        <div className="rd-top-title">
-          <p className="eyebrow">{current.transfer ? "Похожий вопрос на новом тексте" : `${LEVEL_NAME[1]} · вопрос ${position} из ${total}`}</p>
-          <h1>{current.transfer ? set.title : main.title}</h1>
+      <div className="rd-hud">
+        <div className="rd-top">
+          <div className="rd-top-title">
+            <span className="rd-tag">{current.transfer ? "Похожий вопрос" : LEVEL_NAME[1]}</span>
+            <h1>{current.transfer ? set.title : main.title}</h1>
+            <span className="rd-meta">
+              {current.transfer ? "новый текст" : `вопрос ${position} из ${total}`} · {words} {plural(words, "слово", "слова", "слов")}
+            </span>
+          </div>
+          <div className="rd-top-status">{textSize.control}</div>
+        </div>
+        <div className="rd-strip-wrap">
+          <span className="rd-strip-label" aria-hidden="true">Вопросы</span>
+          {current.transfer ? (
+            <p className="rd-meta gd-transfer-note">Давай попробуем похожий вопрос на новом тексте.</p>
+          ) : (
+            <GuidedDots items={allItems(main.content)} rows={rows} testId={main.id} currentId={item.id} />
+          )}
           {theory[0] && (
             <Link to={`/app/theory/${theory[0].id}`} navigate={navigate} className="app-bar-link">Как решать такие задания →</Link>
           )}
         </div>
-        <div className="rd-top-status">{textSize.control}</div>
       </div>
-
-      {!current.transfer && (
-        <GuidedDots items={allItems(main.content)} rows={rows} testId={main.id} currentId={item.id} />
-      )}
 
       <div className="rd-layout is-guided">
         <section className="app-card rd-group" aria-label="Вопрос">

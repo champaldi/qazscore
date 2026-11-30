@@ -1602,3 +1602,34 @@
     min-height: 44px;
   }
 }
+
+/* Guided uses the same HUD as the Reading runner: dots sit in the second row. */
+.rd-strip-wrap .gd-dots {
+  flex: 1;
+  margin: 0;
+}
+
+.rd-strip-wrap .gd-transfer-note {
+  flex: 1;
+  margin: 0;
+}
+
+@media (min-width: 861px) {
+  .rd-hud .gd-dots {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .rd-hud .gd-dot {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 860px) {
+  .rd-strip-wrap .gd-dots {
+    flex-basis: 100%;
+  }
+}
