@@ -1,11 +1,11 @@
 // Reading: set list (all levels), Levels 2-3 runner (answers, evidence, autosave, server-deadline timer) and review.
 // Shared pieces (Passage, AnswerInput, ItemFeedback) are also used by the Level 1 screen in GuidedScreen.tsx.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import taxonomy from "../content/taxonomy.json";
 import { Link } from "./Link";
 import {
-  EVIDENCE_MAX, LEVEL_NAME, OPTIONS, allItems, canCite, clockText, compactEvidence, itemProgress, rpcMessage, sentenceText, toggleEvidence, unansweredCount,
+  EVIDENCE_MAX, LEVEL_NAME, OPTION_MEANING, OPTIONS, TEXT_SIZES, allItems, canCite, clampSize, clockText, compactEvidence, itemProgress, rpcMessage, sentenceText, toggleEvidence, unansweredCount,
   type Answers, type Content, type Evidence, type Group, type Item, type ResponseRow,
 } from "./reading";
 
@@ -214,6 +214,7 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
     return () => clearInterval(t);
   }, [timed]);
   const remaining = attempt ? (attempt.deadline - now) / 1000 : 0;
+  const textSize = useTextSize();
 
   async function submit() {
     const att = attemptRef.current;
@@ -280,13 +281,14 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
   };
 
   return (
-    <div className="rd-run">
+    <div className="rd-run" style={textSize.style}>
       <div className="rd-top">
         <div className="rd-top-title">
           <p className="eyebrow">{LEVEL_NAME[test.level]}</p>
           <h1>{test.title}</h1>
         </div>
         <div className="rd-top-status">
+          {textSize.control}
           {timed && (
             <span className={`rd-timer${remaining < 120 ? " is-low" : ""}`} role="timer" aria-label="Осталось времени">
               {clockText(remaining)}
@@ -295,6 +297,8 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
           <SaveStatus state={save} />
         </div>
       </div>
+
+      <QuestionStrip items={allItems(content)} answers={answers} />
 
       <div className="rd-layout">
         <Passage content={content} citeFor={withEvidence ? activeItem : null} chosen={activeItem ? (evidence[activeItem.id] ?? []) : []} onPick={pick} />
@@ -311,7 +315,7 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
               {g.items.map((it) => (
                 <div key={it.id} id={`q-${it.id}`} className={`rd-item${active === it.id ? " is-active" : ""}`}>
                   <p className="rd-q"><span className="rd-num">{it.id}</span>{g.type === "headings" ? `Абзац ${it.paragraph}` : it.stem}</p>
-                  <AnswerInput group={g} item={it} value={answers[it.id] ?? ""} onChange={(v) => setAnswer(it.id, v)} />
+                  <AnswerInput group={g} item={it} value={answers[it.id] ?? ""} onChange={(v) => setAnswer(it.id, v)} explain={!timed} />
                   {withEvidence && (
                     <div className="rd-proof">
                       <button type="button" className={`btn btn-sm ${active === it.id ? "btn-primary" : "btn-secondary"}`} aria-pressed={active === it.id} onClick={() => toggleActive(it.id)}>
@@ -356,7 +360,57 @@ export function ReadingSet({ db, testId, navigate }: { db: SupabaseClient; testI
   );
 }
 
-export function AnswerInput({ group, item, value, onChange, disabled = false }: { group: Group; item: Item; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+/** A− / A+ for the passage text, remembered on this device. Spread `style` on the screen's root element. */
+const SIZE_KEY = "qazscore_text_size";
+export function useTextSize() {
+  const [i, setI] = useState(() => clampSize(Number(localStorage.getItem(SIZE_KEY) ?? 1)));
+  const set = (n: number) => {
+    const v = clampSize(n);
+    setI(v);
+    localStorage.setItem(SIZE_KEY, String(v));
+  };
+  return {
+    style: { "--reading-size": `${TEXT_SIZES[i]}px` } as CSSProperties,
+    control: (
+      <div className="rd-size" role="group" aria-label="Размер текста">
+        <button type="button" className="rd-size-btn" onClick={() => set(i - 1)} disabled={i === 0} aria-label="Уменьшить текст">A−</button>
+        <button type="button" className="rd-size-btn" onClick={() => set(i + 1)} disabled={i === TEXT_SIZES.length - 1} aria-label="Увеличить текст">A+</button>
+      </div>
+    ),
+  };
+}
+
+/** Numbered question buttons (answered ones filled) and how many have an answer; a button jumps to its question. */
+export function QuestionStrip({ items, answers }: { items: Item[]; answers: Answers }) {
+  const jump = (id: string) => {
+    const el = document.getElementById(`q-${id}`);
+    el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    el?.querySelector<HTMLElement>("input, select")?.focus({ preventScroll: true });
+  };
+  const done = items.filter((it) => answers[it.id]?.trim()).length;
+  return (
+    <nav className="rd-strip-wrap" aria-label="Вопросы">
+      <ol className="rd-strip">
+        {items.map((it) => {
+          const on = Boolean(answers[it.id]?.trim());
+          return (
+            <li key={it.id}>
+              <button type="button" className={`rd-chip${on ? " is-done" : ""}`} onClick={() => jump(it.id)} aria-label={`Вопрос ${it.id}, ${on ? "есть ответ" : "без ответа"}`}>
+                {it.id}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="rd-progress">
+        <progress max={items.length} value={done} aria-label="Вопросы с ответом" />
+        <span>{done} из {items.length}</span>
+      </div>
+    </nav>
+  );
+}
+
+export function AnswerInput({ group, item, value, onChange, disabled = false, explain = false }: { group: Group; item: Item; value: string; onChange: (v: string) => void; disabled?: boolean; explain?: boolean }) {
   if (group.type === "headings") {
     return (
       <select className="rd-select" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-label={`Заголовок для абзаца ${item.paragraph}`}>
@@ -366,11 +420,14 @@ export function AnswerInput({ group, item, value, onChange, disabled = false }: 
     );
   }
   return (
-    <div className="rd-options" role="radiogroup" aria-label={`Ответ на вопрос ${item.id}`}>
+    <div className={`rd-options${explain ? " is-explained" : ""}`} role="radiogroup" aria-label={`Ответ на вопрос ${item.id}`}>
       {OPTIONS[group.type].map((o) => (
         <label key={o} className={`rd-opt${value === o ? " is-on" : ""}`}>
           <input type="radio" name={`q-${item.id}`} value={o} checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
-          {o}
+          <span className="rd-opt-text">
+            <span className="rd-opt-label">{o}</span>
+            {explain && <span className="rd-opt-sub">{OPTION_MEANING[group.type as "tfng" | "ynng"][o]}</span>}
+          </span>
         </label>
       ))}
     </div>

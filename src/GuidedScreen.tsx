@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "./Link";
-import { AnswerInput, ItemFeedback, Passage, type Explain, type Nav } from "./ReadingScreens";
+import { AnswerInput, ItemFeedback, Passage, useTextSize, type Explain, type Nav } from "./ReadingScreens";
 import { PAGES } from "./TheoryScreen";
 import { pageForError, pagesForSet } from "./theory";
 import {
@@ -31,6 +31,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
   const [error, setError] = useState("");
   const [finished, setFinished] = useState(false);
   const shownAt = useRef(Date.now());
+  const textSize = useTextSize();
 
   const loadSet = async (id: string) => {
     const { data, error } = await db.from("tests").select("id, slug, title, level, content").eq("id", id).maybeSingle();
@@ -178,7 +179,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
   const offer = result?.done && !current.transfer ? result.transfer : null;
 
   return (
-    <div className="rd-run">
+    <div className="rd-run" style={textSize.style}>
       <div className="rd-top">
         <div className="rd-top-title">
           <p className="eyebrow">{current.transfer ? "Похожий вопрос на новом тексте" : `${LEVEL_NAME[1]} · вопрос ${position} из ${total}`}</p>
@@ -187,6 +188,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
             <Link to={`/app/theory/${theory[0].id}`} navigate={navigate} className="app-bar-link">Как решать такие задания →</Link>
           )}
         </div>
+        <div className="rd-top-status">{textSize.control}</div>
       </div>
 
       <div className="rd-layout is-guided">
@@ -197,7 +199,7 @@ export function GuidedSet({ db, uid, testId, navigate }: { db: SupabaseClient; u
             <ul className="rd-headings">{group.headings?.map((h) => <li key={h.id}><b>{h.id}</b> {h.text}</li>)}</ul>
           )}
           <p className="rd-q"><span className="rd-num">{item.id}</span>{group.type === "headings" ? `Абзац ${item.paragraph}` : item.stem}</p>
-          <AnswerInput group={group} item={item} value={answer} onChange={setAnswer} disabled={locked || busy} />
+          <AnswerInput group={group} item={item} value={answer} onChange={setAnswer} disabled={locked || busy} explain />
 
           {!locked && (
             <div className="rd-proof">
